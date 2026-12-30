@@ -23,6 +23,9 @@ zur Anzeige/Gruppierung durch (siehe unten) – aber niemals abweichende Normali
 
 Eingabe: rohe URL vom Tracker. Ausgabe: `[$normalized, $host]`.
 
+Kann `parse_url()` die URL nicht lesen (z. B. `http:///x`), ist das Ergebnis `['', '']`.
+Aufrufer verwerfen solche URLs (`collect.php` antwortet mit 400).
+
 Aus der URL werden zunächst `host`, `path` und `query` via `parse_url()` extrahiert. Dann:
 
 1. **CMS-Editor-URLs unverändert lassen.**
@@ -62,7 +65,7 @@ Aus der URL werden zunächst `host`, `path` und `query` via `parse_url()` extrah
    - Marketing/Klick-Tracker: alle `utm_*` sowie
      `fbclid`, `gclid`, `dclid`, `gclsrc`, `msclkid`, `yclid`, `twclid`, `igshid`, `mc_cid`,
      `mc_eid`, `wsidchk`, `pdata`
-   - Verbleibende Parameter bleiben erhalten (werden via `http_build_query()` neu zusammengesetzt).
+   - Verbleibende Parameter – auch rein numerische wie `?1=a` – bleiben erhalten (werden via `http_build_query()` neu zusammengesetzt).
 
 6. **Ergebnis zusammensetzen:** `path` (Fallback `/`) plus `?query`, falls noch Parameter übrig.
    Der `host` wird separat zurückgegeben (und in `pageviews.host` gespeichert).

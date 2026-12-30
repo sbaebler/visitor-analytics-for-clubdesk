@@ -166,6 +166,9 @@ class Social
      */
     public static function normalizePageUrl(string $url): array
     {
+        // Nicht parsebare URL (z. B. 'http:///x'): keine Seite, Aufrufer verwerfen sie
+        if (parse_url($url) === false) return ['', ''];
+
         $host  = parse_url($url, PHP_URL_HOST) ?? '';
         $path  = parse_url($url, PHP_URL_PATH) ?? '/';
         $query = parse_url($url, PHP_URL_QUERY);
@@ -212,7 +215,7 @@ class Social
             }
             unset($params['c'], $params['b'], $params['s'], $params['rfb']);
             foreach (array_keys($params) as $k) {
-                $lk = strtolower($k);
+                $lk = strtolower((string) $k); // PHP macht aus '1' einen int-Key
                 if (str_starts_with($lk, 'utm_')
                     || in_array($lk, ['fbclid','gclid','dclid','gclsrc','msclkid','yclid',
                                       'twclid','igshid','mc_cid','mc_eid','wsidchk','pdata'], true)) {

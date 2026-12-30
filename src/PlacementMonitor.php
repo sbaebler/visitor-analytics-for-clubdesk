@@ -66,6 +66,7 @@ final class PlacementMonitor
             if (str_starts_with($href, '/clubdesk/')) continue;
 
             [$normalized] = Social::normalizePageUrl(rtrim($baseUrl, '/') . $href);
+            if ($normalized === '') continue;
             $out[$normalized] = true;
         }
 
@@ -270,6 +271,7 @@ final class PlacementMonitor
             // Trägerpfad: der Referrer ohne Query, über dieselbe Normalisierung
             // wie alles andere – keine dritte Implementierung.
             [$pagePath] = Social::normalizePageUrl(strtok($ref, '?') ?: '/');
+            if ($pagePath === '') continue;   // kaputter Referrer (kommt ungeprüft von aussen)
 
             self::record(
                 $pdo,
