@@ -180,6 +180,17 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    // Login-Versuche – Brute-Force-Schutz (src/LoginThrottle.php)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            ip_hash      CHAR(64)  NOT NULL COMMENT 'SHA256(salt|login|IP) – keine Roh-IP gespeichert',
+            attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_ip_time (ip_hash, attempted_at),
+            INDEX idx_attempted_at (attempted_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     echo '<p style="color:green;font-family:monospace">✅ Tabellen erfolgreich erstellt (inkl. Social Widget, Uptime-Monitor, Content-Change-Detection, Beitrags-Platzierung).</p>';
     echo '<p style="font-family:monospace">⚠️ Lösche oder schütze jetzt diese Datei: <code>setup/install.php</code></p>';
 } catch (PDOException $e) {

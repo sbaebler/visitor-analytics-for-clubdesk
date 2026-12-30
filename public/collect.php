@@ -65,19 +65,7 @@ function getCountryCode(): ?string
             return strtoupper($code);
         }
     }
-    // Methode 3: ip-api.com (kostenlos, kein Key, nur für öffentliche IPs)
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-        $ctx  = stream_context_create(['http' => ['timeout' => 2]]);
-        $json = @file_get_contents('https://ip-api.com/json/' . $ip . '?fields=countryCode', false, $ctx);
-        if ($json !== false) {
-            $data = json_decode($json, true);
-            $code = strtoupper($data['countryCode'] ?? '');
-            if (preg_match('/^[A-Z]{2}$/', $code)) {
-                return $code;
-            }
-        }
-    }
+    // Bewusst kein externer Lookup-Dienst: die Besucher-IP verlässt den Server nicht.
     return null;
 }
 
@@ -219,7 +207,9 @@ try {
         $event = sanitizeStr($data['event'] ?? '', 64);
         $value = sanitizeUrl($data['value'] ?? '');
         $url   = sanitizeUrl($data['url'] ?? '');
-        if ($event !== '') {
+        // tracker.js meldet nur http(s)-Links; alles andere (z. B. 'javascript:') ist manipuliert
+        $isWebUrl = preg_match('#^https?://[^/]#i', $value) === 1;
+        if ($event !== '' && ($event !== 'outbound_link' || $isWebUrl)) {
             $stmt = $pdo->prepare(
                 'INSERT INTO events (fingerprint, event_type, event_value, url)
                  VALUES (:fp, :event, :value, :url)'

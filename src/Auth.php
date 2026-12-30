@@ -46,18 +46,26 @@ class Auth
     {
         $config = require __DIR__ . '/../config/config.php';
         $users  = $config['users'] ?? [];
+        $match  = null;
         foreach ($users as $user) {
-            if (
-                $username === $user['username'] &&
-                password_verify($password, $user['password_hash'])
-            ) {
-                self::start();
-                session_regenerate_id(true);
-                $_SESSION[self::SESSION_KEY] = ['ts' => time()];
-                return true;
+            if ($username === $user['username']) {
+                $match = $user;
+                break;
             }
         }
-        return false;
+
+        // Auch bei unbekanntem Namen einen Hash prüfen – sonst verrät die
+        // Antwortzeit, welche Benutzernamen existieren.
+        $hash = $match['password_hash'] ?? $users[0]['password_hash'] ?? '';
+        $ok   = password_verify($password, $hash);
+        if ($match === null || !$ok) {
+            return false;
+        }
+
+        self::start();
+        session_regenerate_id(true);
+        $_SESSION[self::SESSION_KEY] = ['ts' => time()];
+        return true;
     }
 
     public static function logout(): void

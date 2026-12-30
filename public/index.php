@@ -471,8 +471,18 @@ function uptimeLabel(array $t): string
 
 function shortDomain(string $url): string
 {
-    $host = parse_url($url, PHP_URL_HOST) ?? $url;
-    return preg_replace('/^www\./', '', $host);
+    // parse_url() liefert false bei kaputten URLs (z. B. 'http:///x') – die Werte
+    // stammen aus dem öffentlichen collect.php und dürfen die Seite nie abbrechen.
+    $host = parse_url($url, PHP_URL_HOST);
+    if (!is_string($host) || $host === '') $host = $url;
+    return (string) preg_replace('/^www\./', '', $host);
+}
+
+// Nur http(s) verlinken: event_value kommt ungeprüft von aussen, 'javascript:'
+// würde sonst im Dashboard-Kontext laufen (CSP erlaubt 'unsafe-inline').
+function isWebUrl(string $url): bool
+{
+    return preg_match('#^https?://[^/]#i', $url) === 1;
 }
 
 // JSON für Chart
@@ -746,11 +756,15 @@ $deviceData   = array_column($devices, 'cnt');
                             <?php foreach ($outboundLinks as $row): ?>
                                 <tr>
                                     <td>
+                                        <?php if (isWebUrl((string) $row['event_value'])): ?>
                                         <a href="<?= htmlspecialchars($row['event_value']) ?>"
                                            target="_blank" rel="noopener noreferrer"
                                            class="url-path">
                                             <?= htmlspecialchars(shortDomain($row['event_value'])) ?>
                                         </a>
+                                        <?php else: ?>
+                                        <span class="url-path">Ungültiger Link</span>
+                                        <?php endif; ?>
                                         <span class="url-title" title="<?= htmlspecialchars($row['event_value']) ?>">
                                             <?= htmlspecialchars(mb_substr(shortUrl($row['event_value']), 0, 40)) ?>
                                         </span>

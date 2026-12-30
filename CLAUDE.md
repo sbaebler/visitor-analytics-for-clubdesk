@@ -37,10 +37,12 @@ setup/
   install.php           Optionaler CLI-Helfer (php setup/install.php) – legt DB an + Tabellen
   migrate_social.sql    ← NEU: Social-Tabellen für bestehende Installationen
   migrate_page_changes.sql ← NEU: Content-Change-Detection-Tabellen für bestehende Installationen
+  migrate_login_attempts.sql ← NEU: Login-Limit-Tabelle für bestehende Installationen
 src/
   Auth.php              Session-Auth für Admin-Dashboard
   BeitragStats.php      ← NEU: Beitrags-Auswertung (rein lesend, keine Migration)
   Database.php          PDO-Singleton
+  LoginThrottle.php     ← NEU: Login-Limit pro IP (5 Versuche / 15 Min.)
   PlacementMonitor.php  ← NEU: liest von der Website, wo ein Beitrag eingebettet ist
   Social.php            ← NEU: Like-Logik, URL-Hashing, Stats
   SitemapMonitor.php    ← NEU: Sitemap-Parsing, Content-Diff, Change-Detection
@@ -71,6 +73,7 @@ social_likes   – Wer hat welche URL geliked (url_hash + ip_hash, kein PII)
 social_stats   – Aggregat-Cache: like_count pro url_hash
 tracked_pages  – Content-Change-Detection: aktueller Content-Hash pro überwachter Seite (Vergleichs-Baseline)
 page_changes   – Content-Change-Detection: Log jeder erkannten Content-Änderung (inkl. Diff-Excerpt)
+login_attempts – Login-Versuche pro IP-Hash (Brute-Force-Schutz, 15 Min. Aufbewahrung)
 beitrag_placements – Wo ein Beitrag auf der Website steht (Block + Trägerseite), inkl. Publikationsdatum
 ```
 

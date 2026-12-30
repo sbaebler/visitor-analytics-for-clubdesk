@@ -109,35 +109,48 @@ class Social
         string $url,
         string $ipHash
     ): bool {
-        $alreadyLiked = self::hasLiked($pdo, $urlHash, $ipHash);
+        // Der Zähler folgt nur tatsächlich geänderten Zeilen (rowCount). Bei parallelen
+        // Anfragen derselben IP ändert nur eine etwas – die übrigen zählen nicht mit.
+        // hasLiked() bewusst VOR der Transaktion: ein Snapshot-Read darin liesse
+        // parallele Schreibzugriffe je nach MariaDB-Version mit Fehler 1020 scheitern.
+        $liked = !self::hasLiked($pdo, $urlHash, $ipHash);
 
-        if ($alreadyLiked) {
-            // Unlike
-            $pdo->prepare(
-                'DELETE FROM social_likes WHERE url_hash = :hash AND ip_hash = :ip'
-            )->execute([':hash' => $urlHash, ':ip' => $ipHash]);
+        $pdo->beginTransaction();
+        try {
+            if ($liked) {
+                $insert = $pdo->prepare(
+                    'INSERT IGNORE INTO social_likes (url_hash, url, ip_hash) VALUES (:hash, :url, :ip)'
+                );
+                $insert->execute([':hash' => $urlHash, ':url' => $url, ':ip' => $ipHash]);
 
-            $pdo->prepare(
-                'UPDATE social_stats
-                 SET like_count = GREATEST(0, like_count - 1)
-                 WHERE url_hash = :hash'
-            )->execute([':hash' => $urlHash]);
+                if ($insert->rowCount() === 1) {
+                    $pdo->prepare(
+                        'INSERT INTO social_stats (url_hash, url, like_count)
+                         VALUES (:hash, :url, 1)
+                         ON DUPLICATE KEY UPDATE like_count = like_count + 1, url = VALUES(url)'
+                    )->execute([':hash' => $urlHash, ':url' => $url]);
+                }
+            } else {
+                $delete = $pdo->prepare(
+                    'DELETE FROM social_likes WHERE url_hash = :hash AND ip_hash = :ip'
+                );
+                $delete->execute([':hash' => $urlHash, ':ip' => $ipHash]);
 
-            return false;
+                if ($delete->rowCount() === 1) {
+                    $pdo->prepare(
+                        'UPDATE social_stats
+                         SET like_count = GREATEST(0, like_count - 1)
+                         WHERE url_hash = :hash'
+                    )->execute([':hash' => $urlHash]);
+                }
+            }
+
+            $pdo->commit();
+            return $liked;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
         }
-
-        // Like
-        $pdo->prepare(
-            'INSERT IGNORE INTO social_likes (url_hash, url, ip_hash) VALUES (:hash, :url, :ip)'
-        )->execute([':hash' => $urlHash, ':url' => $url, ':ip' => $ipHash]);
-
-        $pdo->prepare(
-            'INSERT INTO social_stats (url_hash, url, like_count)
-             VALUES (:hash, :url, 1)
-             ON DUPLICATE KEY UPDATE like_count = like_count + 1, url = VALUES(url)'
-        )->execute([':hash' => $urlHash, ':url' => $url]);
-
-        return true;
     }
 
     // -------------------------------------------------------------------------

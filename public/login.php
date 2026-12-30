@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../src/Auth.php';
+require_once __DIR__ . '/../src/Database.php';
+require_once __DIR__ . '/../src/LoginThrottle.php';
 
 $config = require __DIR__ . '/../config/config.php';
 
@@ -28,13 +30,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $username = $_POST['username'] ?? '';
         $password = $_POST['password'] ?? '';
-        if (Auth::login($username, $password)) {
+        $salt     = (string) ($config['salt'] ?? '');
+        if (!LoginThrottle::allow($salt)) {
+            http_response_code(429);
+            $error = 'Zu viele Versuche. Bitte in ' . LoginThrottle::WINDOW_MINUTES . ' Minuten erneut probieren.';
+        } elseif (Auth::login($username, $password)) {
+            LoginThrottle::reset($salt);
             header('Location: /');
             exit;
+        } else {
+            // Kurze Verzögerung gegen Brute-Force
+            usleep(500000);
+            $error = 'Benutzername oder Passwort falsch.';
         }
-        // Kurze Verzögerung gegen Brute-Force
-        usleep(500000);
-        $error = 'Benutzername oder Passwort falsch.';
     }
 }
 
