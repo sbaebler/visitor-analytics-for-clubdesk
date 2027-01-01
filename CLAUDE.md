@@ -19,25 +19,28 @@ config/
 cron/
   check_uptime.php      Uptime-Monitor, läuft alle 15 Min. via Cron auf Cyon
   check_changes.php     ← NEU: Content-Change-Detection, läuft alle 30 Min. via Cron auf Cyon
-  check_placements.php  ← NEU: Beitrags-Platzierung, läuft täglich via Cron auf Cyon
+  check_placements.php  ← NEU: Beitrags-Platzierung + Daten der Startseiten-Leiste, läuft stündlich via Cron auf Cyon
 public/                 Document Root der Subdomain
   .htaccess             Security-Header, Caching, setup/-Schutz
   collect.php           Tracking-Endpunkt (POST von tracker.js)
   index.php             Admin-Dashboard (Auth-geschützt)
   login.php / logout.php
   beitraege.php         ← NEU: Beitrags-Auswertung (Muster, Lebenszyklus, Themen)
+  startseite.php        ← NEU: Leiste im Kopfbild der Startseite (iframe, ohne DB-Zugriff)
   social.php            ← NEU: Social API (GET stats / POST like)
   tracker.js            Client-seitiges Tracking-Snippet
   widget.php            ← NEU: iframe-Widget für Clubdesk
   assets/
     style.css           Design-System (--navy, --blue, --blue-l etc.)
     dashboard.js        Chart.js-Wrapper (ZSDash.init / ZSDash.initUptime)
+    startseite.css/.js  ← NEU: Leiste auf der Startseite
 setup/
   schema.sql            Kanonisches Voll-Schema – Standard-Setup via phpMyAdmin-Import
   install.php           Optionaler CLI-Helfer (php setup/install.php) – legt DB an + Tabellen
   migrate_social.sql    ← NEU: Social-Tabellen für bestehende Installationen
   migrate_page_changes.sql ← NEU: Content-Change-Detection-Tabellen für bestehende Installationen
   migrate_login_attempts.sql ← NEU: Login-Limit-Tabelle für bestehende Installationen
+  migrate_view_throttle.sql ← NEU: Zähl-Limit-Tabelle für bestehende Installationen
 src/
   Auth.php              Session-Auth für Admin-Dashboard
   BeitragStats.php      ← NEU: Beitrags-Auswertung (rein lesend, keine Migration)
@@ -46,6 +49,9 @@ src/
   PlacementMonitor.php  ← NEU: liest von der Website, wo ein Beitrag eingebettet ist
   Social.php            ← NEU: Like-Logik, URL-Hashing, Stats
   SitemapMonitor.php    ← NEU: Sitemap-Parsing, Content-Diff, Change-Detection
+  StartseiteFeed.php    ← NEU: Auswahl der Beiträge für die Startseiten-Leiste
+  ViewThrottle.php      ← NEU: Zähl-Limit je IP und Beitrag (10 pro Tag)
+var/                    Vom Cron erzeugt (startseite.json), nicht committet
 ```
 
 ## Wichtige Regeln
@@ -61,6 +67,8 @@ src/
   Grossbuchstaben-Test aus (`^/beitrag/[A-Z]`). Spec: `docs/beitrags-analyse.md`
 - `cleanTitle()` und `formatDuration()` leben in `BeitragStats`; `index.php` delegiert dorthin –
   nicht duplizieren
+- **Nichts aus `pageviews` ausser Zahlen öffentlich anzeigen:** Titel und URLs dort kommen ungeprüft
+  von aussen. Öffentliche Titel und Links nur aus dem Abruf der Website (`PlacementMonitor`).
 - `social.php` und `widget.php` überschreiben `X-Frame-Options: DENY` via `header()` (erlauben iframe-Einbettung)
 
 ## DB-Schema (Überblick)
@@ -75,6 +83,7 @@ tracked_pages  – Content-Change-Detection: aktueller Content-Hash pro überwac
 page_changes   – Content-Change-Detection: Log jeder erkannten Content-Änderung (inkl. Diff-Excerpt)
 login_attempts – Login-Versuche pro IP-Hash (Brute-Force-Schutz, 15 Min. Aufbewahrung)
 beitrag_placements – Wo ein Beitrag auf der Website steht (Block + Trägerseite), inkl. Publikationsdatum
+view_throttle  – Zähl-Limit je IP-Hash und Beitrag (Schutz von «Oft gelesen», Einträge leben einen Tag)
 ```
 
 View-Counts im Widget kommen aus `pageviews` (kein Duplikat).
@@ -134,10 +143,15 @@ nicht statisch im Template gesetzt.
 **Admin-Dashboard erweitern:** Queries in `public/index.php`, HTML darunter. CSS-Klassen aus `assets/style.css` verwenden.
 
 **Beitrags-Platzierung anpassen:** `src/PlacementMonitor.php` (Crawling, Kachel-Parsing),
-`cron/check_placements.php` (täglicher Einstiegspunkt), Config unter
+`cron/check_placements.php` (stündlicher Einstiegspunkt), Config unter
 `config['beitrag_placements']`. Die Kategorie ist der Clubdesk-**Block** (`b`), nicht die Seite –
 ein Block kann auf mehreren Seiten hängen. Mehrfach platzierte Beiträge fallen aus dem
 Ortsvergleich, weil `pageviews` pro Beitrag nur einen Zähler kennt. Spec: `docs/beitrags-analyse.md`
+
+**Startseiten-Leiste anpassen:** `src/StartseiteFeed.php` (Auswahl, Schwellwerte), `public/startseite.php`
+plus `assets/startseite.css`/`.js` (Darstellung), Config optional unter `config['startseite']`. Die Leiste
+ist genau 50px hoch, weil sie den Innenabstand des Kopfbilds füllt. Einbettungscode und Spec:
+`docs/startseite-modul.md`
 
 **Beitrags-Auswertung erweitern:** `src/BeitragStats.php` (alle Queries + Klassifikation),
 `public/beitraege.php` (nur Darstellung), Charts in `assets/dashboard.js` unter

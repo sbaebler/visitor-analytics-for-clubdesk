@@ -1,0 +1,63 @@
+/* Leiste im Kopfbild der Startseite (public/startseite.php).
+   Farben: Zurich Sailing Federation, Kachelton der Website. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --zs-blau-sekundaer: #155B87;
+    --zs-blau-dunkel:    #0D435E;
+    --zs-schwarz:        #201F1D;
+    --linie:             #D5DDE3;
+}
+
+/* Transparent: unter der geschlossenen Leiste scheint das Kopfbild durch */
+body {
+    font: 15px/1.35 "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--zs-schwarz);
+    background: transparent;
+    overflow: hidden;
+}
+button { font: inherit; cursor: pointer; }
+a { text-decoration: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.innen { max-width: 1100px; margin: 0 auto; padding: 0 10px; }
+
+/* ── Leiste: genau 50px, so hoch wie der Innenabstand des Kopfbilds ── */
+.leiste { height: 50px; background: rgba(13, 67, 94, .93); color: #fff; }
+.leiste .innen { display: flex; align-items: center; gap: 16px; height: 50px; }
+
+.teaser { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; color: #fff; font-weight: 600; }
+.teaser:focus-visible { outline-offset: -2px; }
+.teaser-titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teaser:hover .teaser-titel { text-decoration: underline; }
+.marke { flex: none; padding: 2px 7px; border-radius: 3px; background: #fff; color: var(--zs-blau-dunkel); font-size: 12px; font-weight: 700; }
+
+#schalter { flex: none; height: 36px; padding: 0 16px; border: 1px solid #fff; border-radius: 50px; background: none; color: #fff; font-weight: 600; }
+#schalter:hover { background: #fff; color: var(--zs-blau-dunkel); }
+#schalter::after { content: " ▾"; }
+#schalter[aria-expanded="true"]::after { content: " ▴"; }
+.kurz { display: none; }
+
+/* ── Aufgeklapptes Feld ── */
+#feld { padding: 18px 0 14px; background: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }
+.listen { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+h2 { margin-bottom: 6px; color: var(--zs-blau-dunkel); font-size: 17px; line-height: 1.2; }
+li { list-style: none; border-top: 1px solid var(--linie); }
+li a { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 7px 0; color: inherit; font-size: 14px; font-weight: 600; }
+li a:hover { color: var(--zs-blau-sekundaer); text-decoration: underline; }
+small { color: #4A4A4A; font-size: 12.5px; font-weight: 400; }
+.reiter { display: none; }
+
+@media (max-width: 640px) {
+    .lang { display: none; }
+    .kurz { display: inline; }
+    #feld { padding-top: 6px; }
+    .reiter { display: flex; gap: 20px; }
+    .reiter button { height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; font-size: 14px; font-weight: 600; }
+    .reiter button[aria-pressed="true"] { border-color: var(--zs-blau-sekundaer); color: var(--zs-blau-sekundaer); }
+    .listen { grid-template-columns: 1fr; }
+    .reiter + .listen h2 { display: none; }
+    #feld[data-aktiv="neu"] .reiter + .listen section:not([data-liste="neu"]),
+    #feld[data-aktiv="beliebt"] .reiter + .listen section:not([data-liste="beliebt"]) { display: none; }
+}

@@ -210,6 +210,46 @@ final class BeitragStats
     }
 
     /**
+     * Besuchertage (verschiedene Besucher pro Tag) je Beitrag – die Rangliste für
+     * "Oft gelesen" auf der Startseite. Nur Aufrufe der eigenen Website; Altzeilen
+     * von vor setup/migrate_host.php haben keinen Host und zählen mit.
+     *
+     * Klicks aus der Leiste selbst zählen nicht ($ohneReferrer), sonst hielte
+     * sich die Top-Liste selber oben.
+     *
+     * @param  list<string> $hosts        eigene Hosts
+     * @param  string       $ohneReferrer Origin des Moduls, z. B. 'https://stats.example.ch'
+     * @param  ?int         $tage         null = gesamte Laufzeit
+     * @return array<string,int> url => Besuchertage
+     */
+    public static function visitorDays(PDO $pdo, array $hosts, string $ohneReferrer, ?int $tage): array
+    {
+        if ($hosts === []) return [];
+
+        $in     = implode(',', array_fill(0, count($hosts), '?'));
+        $params = $hosts;
+        $extra  = '';
+        if ($ohneReferrer !== '') {
+            $extra   .= " AND COALESCE(referrer, '') NOT LIKE ?";
+            $params[] = addcslashes(rtrim($ohneReferrer, '/'), '%_\\') . '/%';
+        }
+        if ($tage !== null) {
+            $extra .= ' AND created_at >= NOW() - INTERVAL ' . $tage . ' DAY';
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT url, COUNT(DISTINCT fingerprint) AS n
+               FROM pageviews
+              WHERE ' . self::BASE . "
+                AND (host IS NULL OR host IN ($in))$extra
+              GROUP BY url"
+        );
+        $stmt->execute($params);
+
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    /**
      * Likes je Beitrag. Eigene Mini-Query statt LEFT JOIN: social_stats hat nur
      * PRIMARY KEY(url_hash) und keinen Index auf url – ein Join würde die Tabelle
      * je Beitragszeile scannen.

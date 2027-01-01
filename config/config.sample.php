@@ -86,5 +86,18 @@ return [
             // '1002196' => ['name' => 'Startseite – News', 'gruppe' => 'Startseite'],
         ],
     ],
-];
 
+    // Leiste auf der Startseite: neueste und oft gelesene Beiträge
+    // (Daten aus cron/check_placements.php, siehe docs/startseite-modul.md).
+    // Der ganze Block ist optional; eingebettet werden darf sie auf allowed_origins.
+    'startseite' => [
+        'enabled'       => true,
+        'anzahl'        => 3,     // Beiträge je Liste
+        'fenster_tage'  => 90,    // Zeitfenster für "Oft gelesen"
+        'min_besuchertage' => 10,    // darunter gilt ein Beitrag nicht als oft gelesen
+        'neu_tage'      => 14,    // so lange trägt ein Beitrag die Marke "Neu"
+        'ausblenden'    => [
+            // 'ND1000043',       // Beitrag nie in der Leiste zeigen
+        ],
+    ],
+];

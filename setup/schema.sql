@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS uptime_checks (
     INDEX idx_success     (success)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- Beitrags-Platzierung – wo auf der Website ein Beitrag eingebettet ist.
--- Gefüllt von cron/check_placements.php (src/PlacementMonitor.php), täglich.
+-- Gefüllt von cron/check_placements.php (src/PlacementMonitor.php), stündlich.
 -- Spec: docs/beitrags-analyse.md
 CREATE TABLE IF NOT EXISTS beitrag_placements (
     id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -155,4 +155,12 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_ip_time (ip_hash, attempted_at),
     INDEX idx_attempted_at (attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Zähl-Limit je IP und Beitrag (src/ViewThrottle.php), Einträge leben einen Tag
+CREATE TABLE IF NOT EXISTS view_throttle (
+    key_hash CHAR(64)     NOT NULL PRIMARY KEY COMMENT 'SHA256(salt|Tag|Beitrag|IP) – keine Roh-IP gespeichert',
+    day      DATE         NOT NULL,
+    hits     INT UNSIGNED NOT NULL DEFAULT 0,
+    INDEX idx_day (day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

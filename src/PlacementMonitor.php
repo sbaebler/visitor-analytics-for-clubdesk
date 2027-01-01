@@ -87,13 +87,13 @@ final class PlacementMonitor
      * Bewusst das ROHE HTML: SitemapMonitor::cleanContent() ruft strip_tags()
      * und würde genau die onclick-Attribute entfernen, um die es hier geht.
      *
-     * @return list<array{c_key:string,block_id:string,title:?string,published_at:?string,author:?string}>
+     * @return list<array{c_key:string,block_id:string,link:?string,title:?string,published_at:?string,author:?string}>
      */
     public static function extractTiles(string $html): array
     {
         // Jede Kachel beginnt mit dem onclick-Sprung. Der Text bis zum nächsten
         // onclick (oder Dokumentende) enthält Titel, Datum und Autor dieser Kachel.
-        $pattern = '/onclick="window\.location\.href=\'[^\']*?[?&]b=(\d+)&(?:amp;)?c=([^\'&]+)[^\']*\'"/i';
+        $pattern = '/onclick="window\.location\.href=\'([^\']*?[?&]b=(\d+)&(?:amp;)?c=([^\'&]+)[^\']*)\'"/i';
         preg_match_all($pattern, $html, $m, PREG_OFFSET_CAPTURE);
 
         $out  = [];
@@ -101,8 +101,8 @@ final class PlacementMonitor
         $n    = count($m[0]);
 
         for ($i = 0; $i < $n; $i++) {
-            $blockId = $m[1][$i][0];
-            $cRaw    = html_entity_decode(urldecode($m[2][$i][0]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $blockId = $m[2][$i][0];
+            $cRaw    = html_entity_decode(urldecode($m[3][$i][0]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
             // c kann eine Kette sein (NL,ND1000043) – der Beitrag ist das letzte
             // Glied mit Ziffern. Gleiche Regel wie in normalizePageUrl().
@@ -124,6 +124,7 @@ final class PlacementMonitor
             $out[] = [
                 'c_key'        => $cKey,
                 'block_id'     => $blockId,
+                'link'         => self::parseLink($m[1][$i][0]),
                 'title'        => self::firstMatch('/class="cd-tile-h-main-heading"[^>]*>([\s\S]{0,300}?)</i', $segment),
                 'published_at' => self::parseDate(self::firstMatch('/<time[^>]*>([^<]{1,40})<\/time>/i', $segment)),
                 'author'       => self::parseAuthor($segment),
@@ -304,6 +305,18 @@ final class PlacementMonitor
         // &nbsp; wird zu U+00A0 – das ist kein \s in der Standard-Klasse
         $text = str_replace("\xC2\xA0", ' ', $text);
         return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /**
+     * Link einer Kachel, inklusive der Signatur s= (ohne sie antwortet Clubdesk
+     * mit 404). Er landet öffentlich auf der Startseite, deshalb nur das exakte
+     * Clubdesk-Muster: relativ, kein Schema, kein fremder Host.
+     */
+    private static function parseLink(string $raw): ?string
+    {
+        $link = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $ok   = preg_match('#^/(?:[a-z0-9_-]+(?:/[a-z0-9_-]+)*)?\?b=\d+&c=(?:[A-Z]{2}(?:,|%2C))?[A-Z]{1,3}\d+&s=[A-Za-z0-9_=-]+$#iD', $link);
+        return $ok === 1 ? $link : null;
     }
 
     /** "15.09.2026" → "2026-09-15"; alles andere → null. */

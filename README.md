@@ -89,6 +89,21 @@ Details: [`docs/content-change-detection.md`](docs/content-change-detection.md).
    ```
    (siehe Docblock in `cron/check_changes.php` für Details, z.B. PHP-Pfad prüfen).
 
+### 8. Leiste auf der Startseite einrichten (optional)
+
+Zeigt neueste und oft gelesene Beiträge direkt auf der Website, ohne sie zu verlängern.
+Details und Einbettungscode: [`docs/startseite-modul.md`](docs/startseite-modul.md).
+
+1. In `config/config.php` unter `beitrag_placements` die eigene Website als `start_url` eintragen.
+2. Cron-Job auf Cyon (cPanel) stündlich einrichten:
+   ```
+   Intervall: 20 * * * *
+   Befehl:    php -f /home/USER/public_html/stats/cron/check_placements.php
+   ```
+3. Den Einbettungscode als HTML-Block in Clubdesk einfügen.
+
+Bestehende Installationen importieren zusätzlich `setup/migrate_view_throttle.sql`.
+
 ## Deployment mit GitHub Actions
 
 Das enthaltene Workflow-Template (`.github/workflows/deploy.yml`) deployed via FTPS.
