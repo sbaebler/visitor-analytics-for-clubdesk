@@ -2,23 +2,26 @@
 
 **Status:** Konzept, noch nichts umgesetzt. Stand 1. Januar 2027.
 
-Ein Modul auf der Startseite von www.zurich-sailing.ch mit drei Bereichen:
+Eine schmale Leiste am unteren Rand des Kopfbilds von www.zurich-sailing.ch. **Die Startseite wird
+dadurch nicht länger.** Ein Klick öffnet drei Bereiche:
 
 1. **Meine Seiten** – selbst gemerkte Seiten, nur im eigenen Browser gespeichert
 2. **Neueste Beiträge** – die 3 jüngsten, aus allen News-Blöcken der Website
 3. **Oft gelesen** – Top 3 aus der Besucherstatistik
 
-![Mockup Desktop](startseite-modul-desktop.jpg)
+![Desktop: oben geschlossen beim ersten Besuch, unten geöffnet mit gemerkten Seiten](startseite-modul-desktop.jpg)
 
-Das Mockup liegt auf der echten Startseite und verwendet echte Titel. «Oft gelesen» beruht darin
+![Mobile: links geschlossen, rechts geöffnet](startseite-modul-mobile.jpg)
+
+Die Mockups liegen auf der echten Startseite und verwenden echte Titel. «Oft gelesen» beruht darin
 auf den Gesamtaufrufen; die Umsetzung verwendet 90 Tage (siehe unten).
-Mobile Ansicht: [startseite-modul-mobile.jpg](startseite-modul-mobile.jpg).
 
 ## Empfehlung in Kürze
 
 - **Einbindung per iframe** von `stats.zurich-sailing.ch`, in einem HTML-Block wie beim
   Regattakalender und beim Social Widget.
-- **Platz:** neuer Abschnitt direkt unter dem Kopfbild.
+- **Platz:** 50 px hohe Leiste im Kopfbild, in einem heute leeren Rand. Geöffnet legt sie sich über
+  den Inhalt, statt ihn zu verschieben.
 - **Titel und Links kommen nur von der Website selbst**, nie aus den Tracking-Daten. Die Statistik
   bestimmt nur die Reihenfolge.
 - **Die Merkliste verlässt den Browser nicht.** Kein Cookie, kein Konto, kein Eintrag in der
@@ -40,7 +43,7 @@ Gemessen bei 1280 px (Desktop) und 390 px (Mobile) Breite, Position ab Seitenanf
 | `1000892` | Social Widget im Footer (iframe) | 5178 px | 7817 px |
 
 **Die News beginnen erst nach rund fünf Bildschirmhöhen**, mobil nach fast sieben. Das Modul holt
-sie nach oben. Direkt unter dem Kopfbild ist der Anfang ohne Scrollen sichtbar.
+sie nach oben, ohne Scrollen sichtbar.
 
 ### Was die Website technisch vorgibt
 
@@ -72,6 +75,38 @@ Daraus folgt:
 - **Keine Zahlen im Modul.** Die Reihenfolge ist aussagekräftig, «12 Aufrufe» wirkt dagegen schwach.
 - **Seiten und Beiträge nie in derselben Rangliste.** Die Seiten würden jeden Platz belegen. Sie
   dienen stattdessen als Vorschläge für «Meine Seiten».
+
+## Platz und Gestaltung
+
+Das Kopfbild (`1000804`) hat unten immer 50 px leeren Innenabstand, am Desktop wie mobil. Es kommt nur
+auf der Startseite vor, die Unterseiten haben einen eigenen Kopf (`1000802`). Die Leiste füllt
+genau diesen Rand.
+
+| Variante | Startseite länger, Desktop | Mobile | Bewertung |
+|---|---|---|---|
+| **Leiste im Kopfbild** (empfohlen) | **0 px** | **0 px** | Sofort sichtbar, verschiebt nichts. Listen erst nach einem Klick. |
+| Zweispaltig neben «Vier Seen …» | rund 100 px | rund 260 px | Liste immer offen, aber der Einleitungstext wird schmaler |
+| Eigener Abschnitt mit offenen Listen | über 370 px | über 830 px | Am auffälligsten, drückt den Verbandstext aus dem Bild |
+
+Die 0 px sind auf der echten Seite gemessen, geschlossen und geöffnet, bei 390, 820, 1280 und
+1920 px Breite.
+
+**Links in der Leiste steht immer das Nützlichste:**
+
+| Situation | Anzeige |
+|---|---|
+| Nichts gemerkt | Neuster Beitrag, mit Marke «Neu», solange er jünger als 14 Tage ist |
+| Seiten gemerkt | Die gemerkten Seiten als direkte Links (mobil die erste, die übrigen unter «Mehr») |
+
+Wer eine Seite gemerkt hat, ist also mit einem Klick dort. Rechts öffnet «Neues & Beliebtes» (mobil
+«Mehr») die drei Bereiche, am Desktop nebeneinander, mobil als Reiter. Schliessen mit demselben Knopf,
+mit Esc oder mit einem Klick daneben.
+
+**Nachteil:** Zugeklappte Listen werden seltener angeklickt als offene. Der sichtbare neuste Beitrag
+fängt das teilweise auf. Ob es reicht, zeigt die Klickmessung nach einigen Wochen.
+
+**Weiteres Sparpotenzial, unabhängig vom Modul:** Die vier Bilder unter dem Einleitungstext stehen
+mobil untereinander und belegen 990 px. Zwei statt vier Bilder würden rund die Hälfte sparen.
 
 ## Einbindung: warum iframe
 
@@ -150,8 +185,8 @@ zusammengeführt (kein JOIN, siehe `docs/beitrags-analyse.md`).
 
 Der zweite Weg ist nötig, weil das Widget ganz unten im Footer steht und dort leicht übersehen wird.
 
-**Anzeige:** ganz vorne im Modul, höchstens 5 Einträge. Wer nichts gemerkt hat, sieht nur einen
-kleinen Knopf «Seite merken», keinen leeren Kasten.
+**Anzeige:** ganz vorne in der Leiste, höchstens 5 Einträge. Was am Desktop nicht in die Zeile passt,
+steht im geöffneten Bereich. Wer nichts gemerkt hat, sieht dort den Knopf «Seite merken».
 
 **Speicherung** im `localStorage` von `stats.zurich-sailing.ch`:
 
@@ -244,33 +279,48 @@ Vor der Veröffentlichung den Serverstandort bestätigen.
 
 ## Code für Clubdesk
 
-Neuer Abschnitt unter dem Kopfbild, darin ein HTML-Block:
+HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
 
 ```html
+<style>
+  #zs-start { border: 0; width: 100%; height: 50px; display: block; }
+  @supports selector(:has(*)) {
+    .cd-section:has(#zs-start) { overflow: visible; z-index: 20; }
+    .cd-section:has(#zs-start) :is(.cd-row, .cd-col, .cd-block, .cd-block-content):has(#zs-start) {
+      position: static; overflow: visible; height: 0; min-height: 0; padding: 0; margin: 0;
+    }
+    #zs-start { position: absolute; left: 0; top: calc(100% - 50px); }
+  }
+</style>
 <iframe id="zs-start" src="https://stats.zurich-sailing.ch/startseite.php"
         title="Meine Seiten, neueste und oft gelesene Beiträge"
-        sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"
-        style="border:0;width:100%;height:380px;display:block"></iframe>
+        sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe>
 <script>
 (function () {
+  var ORIGIN = 'https://stats.zurich-sailing.ch';
   var f = document.getElementById('zs-start');
   window.addEventListener('message', function (e) {
-    if (e.origin !== 'https://stats.zurich-sailing.ch') return;
-    if (e.source !== f.contentWindow) return;
+    if (e.origin !== ORIGIN || e.source !== f.contentWindow) return;
     if (!e.data || e.data.source !== 'zs-startseite') return;
-    var h = Number(e.data.height);
-    if (h >= 0) f.style.height = Math.min(1400, h) + 'px';
+    f.style.height = Math.max(50, Math.min(700, Number(e.data.height) || 50)) + 'px';
+  });
+  // Klick neben dem Modul schliesst es
+  document.addEventListener('click', function () {
+    f.contentWindow.postMessage({ source: 'zs-startseite-host', action: 'close' }, ORIGIN);
   });
 })();
 </script>
 ```
 
+- **Rückfall:** Kennt ein älterer Browser `:has()` nicht oder ändert Clubdesk die Klassennamen, steht
+  die Leiste als normale Zeile im Kopfbild. Die Seite wird dann 70 px länger (gemessen), und das
+  Öffnen schiebt den Inhalt nach unten.
+- Der CSS-Teil wirkt nur auf den Abschnitt mit dem Modul, weil alles an `#zs-start` hängt.
 - `allow-same-origin` ist für die Merkliste nötig. Unbedenklich, weil das Modul auf einer anderen
   Domain liegt als die Website.
 - Die Links im Modul brauchen `target="_top"`.
-- Im Mockup ist das Modul 374 px hoch, mobil 830 px.
-- Ob Clubdesk das Attribut `sandbox` beim Speichern behält, ist noch zu prüfen: nach dem Einfügen im
-  Seitenquelltext nachsehen.
+- Noch in Clubdesk zu prüfen: ob der Kopfbild-Abschnitt HTML-Blöcke annimmt (im Inhalt und im Footer
+  sind sie in Gebrauch) und ob `style` und `sandbox` beim Speichern erhalten bleiben.
 
 ## Umsetzung
 
@@ -305,7 +355,8 @@ Auf Cyon: Migration in phpMyAdmin ausführen, Cron auf stündlich stellen. `var/
 - Einbettung auf einer fremden Domain: blockiert
 - Datenbank gestoppt: Modul zeigt den letzten Stand
 - Merken auf einer Unterseite, Anzeige auf der Startseite: Safari (iPhone, Mac), Chrome, Edge, Firefox
-- Bedienung mit Tastatur, Ansicht bei 390 px
+- Bedienung mit Tastatur (Öffnen, Esc, Reihenfolge), Ansicht bei 390 px
+- Seitenhöhe mit und ohne Leiste gleich, auch geöffnet
 
 **Erfolg messen:** Aufrufe mit Herkunft `https://stats.zurich-sailing.ch/` sind Klicks aus dem Modul,
 ohne zusätzliches Tracking. Das Dashboard zählt sie heute unter «Interne Navigation».
@@ -314,7 +365,7 @@ ohne zusätzliches Tracking. Das Dashboard zählt sie heute unter «Interne Navi
 
 | Frage | Vorschlag |
 |---|---|
-| Top 3 oder Top 5? | Top 3. Mobil bleibt das Modul damit auf etwa einer Bildschirmhöhe. In der Config umstellbar. |
-| Direkt unter dem Kopfbild oder nach dem Text «Vier Seen …»? | Unter dem Kopfbild, damit «Meine Seiten» ohne Scrollen sichtbar ist |
+| Leiste im Kopfbild oder zweispaltig neben dem Text? | Leiste, weil sie keinen Platz braucht |
+| Top 3 oder Top 5? | Top 3, damit der geöffnete Bereich mobil auf einen Bildschirm passt. In der Config umstellbar. |
 | News-Block weiter unten behalten? | Ja, er zeigt Anrisstexte und führt zum Archiv |
 | Vorschaubilder? | Zuerst ohne. Die News-Kacheln haben heute auch keine. |
