@@ -191,6 +191,16 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    // Zähl-Limit je IP und Beitrag (src/ViewThrottle.php)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS view_throttle (
+            key_hash CHAR(64)     NOT NULL PRIMARY KEY COMMENT 'SHA256(salt|Tag|Beitrag|IP) – keine Roh-IP gespeichert',
+            day      DATE         NOT NULL,
+            hits     INT UNSIGNED NOT NULL DEFAULT 0,
+            INDEX idx_day (day)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     echo '<p style="color:green;font-family:monospace">✅ Tabellen erfolgreich erstellt (inkl. Social Widget, Uptime-Monitor, Content-Change-Detection, Beitrags-Platzierung).</p>';
     echo '<p style="font-family:monospace">⚠️ Lösche oder schütze jetzt diese Datei: <code>setup/install.php</code></p>';
 } catch (PDOException $e) {

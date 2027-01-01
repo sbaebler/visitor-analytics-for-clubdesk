@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../src/Database.php';
+require_once __DIR__ . '/../src/ViewThrottle.php';
 
 // --- CORS ---
 $config  = require __DIR__ . '/../config/config.php';
@@ -177,6 +178,12 @@ try {
         );
         $dupCheck->execute([':fp' => $fingerprint, ':url' => $url]);
         if ($dupCheck->fetch()) {
+            http_response_code(204);
+            exit;
+        }
+
+        // Derselbe Beitrag zählt je IP nur begrenzt oft pro Tag (Schutz der Top-Liste)
+        if (!ViewThrottle::allow($pdo, $config['salt'], $url)) {
             http_response_code(204);
             exit;
         }

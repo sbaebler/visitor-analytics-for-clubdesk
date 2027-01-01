@@ -79,7 +79,7 @@ Kontrolle: die Kurve muss auf 100 % summieren.
 Die Platzierung steckt **nicht** in `pageviews`: Regel 4 der Normalisierung
 verwirft Basispfad und Block bewusst, damit derselbe Beitrag über alle
 Trägerseiten als eine Seite zählt. `cron/check_placements.php` liest sie
-deshalb täglich von der Website nach und füllt `beitrag_placements`.
+deshalb stündlich von der Website nach und füllt `beitrag_placements`.
 
 ### Warum Scraping funktioniert
 

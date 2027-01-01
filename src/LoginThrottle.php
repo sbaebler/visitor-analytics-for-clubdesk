@@ -69,13 +69,13 @@ final class LoginThrottle
      * IPv6 wird auf das /64-Netz gekürzt: ein einzelner Anschluss verfügt über
      * das ganze Netz und könnte das Limit sonst mit immer neuen Adressen umgehen.
      */
-    private static function ipHash(string $salt): string
+    public static function ipHash(string $salt, string $purpose = 'login'): string
     {
         $ip  = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
         $bin = @inet_pton($ip);
         if ($bin !== false && strlen($bin) === 16) {
             $ip = bin2hex(substr($bin, 0, 8));
         }
-        return hash('sha256', $salt . '|login|' . $ip);
+        return hash('sha256', $salt . '|' . $purpose . '|' . $ip);
     }
 }

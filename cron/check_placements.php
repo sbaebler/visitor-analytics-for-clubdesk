@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Beitrags-Platzierung – läuft einmal täglich via Cronjob.
+ * Beitrags-Platzierung und Startseiten-Leiste – läuft stündlich via Cronjob.
  *
  * Liest von der Website ab, in welchem Clubdesk-Block und auf welcher Seite ein
  * Beitrag eingebettet ist, und füllt damit `beitrag_placements`. Diese Angabe
@@ -12,10 +12,12 @@ declare(strict_types=1);
  * Nebenbei werden Publikationsdatum und Autor aus der Kachel übernommen – beides
  * gibt es sonst nirgends im System.
  *
- * Täglich genügt: Platzierungen ändern sich nur, wenn jemand die Website umbaut.
+ * Aus denselben Kacheln entsteht var/startseite.json für die Leiste auf der
+ * Startseite (docs/startseite-modul.md). Ihretwegen stündlich: für die Platzierung
+ * allein genügte täglich, ein neuer Beitrag erschiene aber erst am nächsten Morgen.
  *
  * Cron-Eintrag auf cyon.ch (cPanel):
- *   Minute 20, Stunde 4, Tag/Monat/Wochentag jeweils *   (täglich 04:20)
+ *   Minute 20, Stunde/Tag/Monat/Wochentag jeweils *   (stündlich, xx:20)
  *   Befehl: php -f /home/USER/public_html/stats/cron/check_placements.php
  *
  * Bei Erfolg gibt das Skript nichts aus – sonst würde cPanel jeden Lauf als
@@ -38,6 +40,7 @@ require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Social.php';
 require_once __DIR__ . '/../src/SitemapMonitor.php';
 require_once __DIR__ . '/../src/PlacementMonitor.php';
+require_once __DIR__ . '/../src/StartseiteFeed.php';
 
 $config = require __DIR__ . '/../config/config.php';
 $cfg    = $config['beitrag_placements'] ?? [];
@@ -77,6 +80,7 @@ try {
     }
 
     $placements = 0;
+    $tiles      = [];   // alle Kacheln dieses Laufs, für die Startseiten-Leiste
     $seenLists  = [];
 
     foreach ($pages as $pageUrl) {
@@ -101,6 +105,7 @@ try {
                 $runAt
             );
             $placements++;
+            $tiles[] = $tile;
         }
 
         // Vollisten ("Weitere Einträge") liefern den ganzen Block statt nur der
@@ -126,6 +131,7 @@ try {
                     $runAt
                 );
                 $placements++;
+                $tiles[] = $tile;
             }
         }
     }
@@ -135,6 +141,21 @@ try {
     // inklusive Trägerpfad und Block. Für Beiträge, die aus allen Listen
     // gefallen sind, ist das die einzige erhaltene Quelle.
     $backfilled = PlacementMonitor::backfillFromReferrer($pdo, $runAt);
+
+    // Startseiten-Leiste. Ohne Kacheln bleibt die bisherige Datei stehen
+    // (die Warnung dazu folgt unten).
+    $startseite = StartseiteFeed::settings($config);
+    if ($startseite['enabled'] && $tiles !== []) {
+        $hosts  = array_map(static fn(string $o): string => (string) parse_url($o, PHP_URL_HOST), StartseiteFeed::siteOrigins($config));
+        $module = (string) ($config['social']['base_url'] ?? '');
+        StartseiteFeed::write(StartseiteFeed::select(
+            StartseiteFeed::collect($tiles),
+            BeitragStats::visitorDays($pdo, $hosts, $module, (int) $startseite['fenster_tage']),
+            BeitragStats::visitorDays($pdo, $hosts, $module, null),
+            $startseite,
+            substr($runAt, 0, 10)
+        ));
+    }
 
     // Bei Erfolg still – wie check_uptime.php und check_changes.php. Jede Ausgabe
     // würde cPanel täglich als E-Mail verschicken. Mit -v für den Lauf von Hand.

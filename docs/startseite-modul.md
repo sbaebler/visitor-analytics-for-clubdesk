@@ -1,6 +1,7 @@
 # Startseiten-Modul – Konzept
 
-**Status:** Konzept, noch nichts umgesetzt. Stand 1. Januar 2027.
+**Status:** Etappe 1 («Neueste» und «Oft gelesen») umgesetzt, Etappe 2 («Meine Seiten») noch nicht.
+Stand 1. Januar 2027.
 
 Eine schmale Leiste am unteren Rand des Kopfbilds von www.zurich-sailing.ch. **Die Startseite wird
 dadurch nicht länger.** Ein Klick öffnet drei Bereiche:
@@ -9,12 +10,12 @@ dadurch nicht länger.** Ein Klick öffnet drei Bereiche:
 2. **Neueste Beiträge** – die 3 jüngsten, aus allen News-Blöcken der Website
 3. **Oft gelesen** – Top 3 aus der Besucherstatistik
 
-![Desktop: oben geschlossen beim ersten Besuch, unten geöffnet mit gemerkten Seiten](startseite-modul-desktop.jpg)
+![Desktop: oben geschlossen, unten geöffnet](startseite-modul-desktop.jpg)
 
 ![Mobile: links geschlossen, rechts geöffnet](startseite-modul-mobile.jpg)
 
-Die Mockups liegen auf der echten Startseite und verwenden echte Titel. «Oft gelesen» beruht darin
-auf den Gesamtaufrufen; die Umsetzung verwendet 90 Tage (siehe unten).
+Die Bilder zeigen Etappe 1 auf der echten Startseite. Titel und Daten sind echt, die Reihenfolge unter
+«Oft gelesen» beruht auf Testdaten.
 
 ## Empfehlung in Kürze
 
@@ -134,15 +135,15 @@ pageviews ──(nur Zählung)──> StartseiteFeed ──> var/startseite.json
                      widget.php «Merken» ──────────┘
 ```
 
-1. `cron/check_placements.php` liest die Beiträge bereits heute von der Website, **verwirft aber
-   Titel und Link**. Beides wird neu gespeichert.
-2. Am Ende desselben Laufs schreibt `StartseiteFeed` eine Datei mit «Neueste», «Oft gelesen» und
-   einem Katalog aller öffentlichen Seiten und Beiträge.
+1. `cron/check_placements.php` liest Titel, Datum und Link aller Beiträge von der Website.
+2. Am Ende desselben Laufs schreibt `StartseiteFeed` daraus eine Datei mit «Neueste» und «Oft
+   gelesen». In Etappe 2 kommt ein Katalog aller öffentlichen Seiten und Beiträge dazu. Findet der
+   Lauf nichts, bleibt die alte Datei stehen. Nach 7 Tagen ohne neue Datei blendet sich die Leiste aus.
 3. `startseite.php` liest nur diese Datei. Es gibt **keine Datenbankabfrage pro Besuch**. Fällt die
    Datenbank aus, zeigt das Modul den letzten Stand.
 
-Der Cron läuft heute täglich um 04:20. Ein neuer Beitrag erschiene also erst am nächsten Tag, darum
-neu stündlich. Das sind je Lauf rund 25 Abrufe mit Pausen dazwischen.
+Der Cron lief bisher täglich um 04:20. Ein neuer Beitrag erschiene also erst am nächsten Tag, darum
+neu stündlich. Das sind je Lauf rund 25 Abrufe mit Pausen dazwischen, gemessen gut 20 Sekunden.
 
 ## Regeln für die Inhalte
 
@@ -170,8 +171,7 @@ SELECT url, COUNT(DISTINCT fingerprint) AS besuchertage
  GROUP BY url
 ```
 
-Die Abfrage gehört als Methode in `BeitragStats`, die Platzierungen werden wie bisher in PHP
-zusammengeführt (kein JOIN, siehe `docs/beitrags-analyse.md`).
+Umgesetzt in `BeitragStats::visitorDays()`.
 
 ### Redaktionelle Kontrolle
 `config['startseite']['ausblenden']` nimmt einzelne Beiträge aus dem Modul, zum Beispiel
@@ -226,7 +226,7 @@ diesen Nutzen nicht verhältnismässig.
 |---|---|
 | **Fremder Text auf der Startseite.** `collect.php` nimmt Meldungen ohne Anmeldung an, auch den Seitentitel. Wer will, kann dort beliebige Titel eintragen. | Titel und Links **ausschliesslich** aus dem Abruf der Website. `pageviews` liefert nur Zahlen zu bereits bekannten Beiträgen. |
 | **Interne Inhalte werden sichtbar.** Auch Aufrufe geschützter Seiten können in `pageviews` stehen. | Der Abruf erfolgt ohne Login. Was er nicht sieht, kommt nicht in den Katalog. |
-| **Manipulierte Rangliste.** Wenige Aufrufe genügen für die Top 3. | Limit pro IP in `collect.php` nach dem Muster von `LoginThrottle`, Host-Filter, Mindestschwelle. Ganz verhindern lässt es sich nicht. Im schlimmsten Fall steht ein echter eigener Beitrag zu weit oben. |
+| **Manipulierte Rangliste.** Wenige Aufrufe genügen für die Top 3. | Derselbe Beitrag zählt je IP höchstens 10-mal pro Tag (`ViewThrottle`). Kein Limit über alle Seiten, weil sich im Mobilfunk und im Clubhaus-WLAN viele Leute eine IP teilen. Dazu Host-Filter und Mindestschwelle. Ganz verhindern lässt es sich nicht. Im schlimmsten Fall steht ein echter eigener Beitrag zu weit oben. |
 | **XSS auf `stats.`** Dort läuft auch das Admin-Dashboard. Ein Script im Modul könnte mit den Rechten eines eingeloggten Admins handeln. | Strenge CSP ohne `unsafe-inline`, Ausgabe mit `htmlspecialchars()`, im JS nur `textContent`, nie `innerHTML` |
 | **Clickjacking, fremde Einbettung** | `frame-ancestors` nur für die zwei eigenen Domains |
 | **Modul leitet Besucher weg** | `sandbox`: Seitenwechsel nur nach Klick. Getestet: ein automatischer Versuch wurde blockiert. |
@@ -294,7 +294,7 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
 </style>
 <iframe id="zs-start" src="https://stats.zurich-sailing.ch/startseite.php"
         title="Meine Seiten, neueste und oft gelesene Beiträge"
-        sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe>
+        sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox"></iframe>
 <script>
 (function () {
   var ORIGIN = 'https://stats.zurich-sailing.ch';
@@ -302,7 +302,7 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
   window.addEventListener('message', function (e) {
     if (e.origin !== ORIGIN || e.source !== f.contentWindow) return;
     if (!e.data || e.data.source !== 'zs-startseite') return;
-    f.style.height = Math.max(50, Math.min(700, Number(e.data.height) || 50)) + 'px';
+    f.style.height = Math.max(0, Math.min(700, Number(e.data.height) || 0)) + 'px';
   });
   // Klick neben dem Modul schliesst es
   document.addEventListener('click', function () {
@@ -324,21 +324,30 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
 
 ## Umsetzung
 
-**Etappe 1 – Neueste und Oft gelesen**
+**Etappe 1 – Neueste und Oft gelesen** (umgesetzt)
 
-| Datei | Änderung |
+| Datei | Zweck |
 |---|---|
-| `setup/migrate_startseite.sql`, `schema.sql`, `install.php` | `beitrag_placements` um `title` und `link` ergänzen |
-| `src/PlacementMonitor.php` | Link auslesen und prüfen, Titel und Link speichern |
-| `src/BeitragStats.php` | Abfrage für «Oft gelesen» |
-| `src/StartseiteFeed.php` (neu) | Auswahl, Katalog, Datei atomar schreiben |
-| `cron/check_placements.php` | Feed am Ende schreiben. Bei 0 Treffern alte Datei behalten. |
-| `public/startseite.php`, `assets/startseite.css`, `assets/startseite.js` (neu) | Darstellung |
-| `public/collect.php` | Limit pro IP |
-| `.htaccess`, `.gitignore`, `config.sample.php` | Ausnahme, `var/`, neue Einstellungen |
+| `src/StartseiteFeed.php` | Auswahl, Standardwerte, Datei schreiben und lesen |
+| `src/PlacementMonitor.php` | `extractTiles()` liefert zusätzlich den geprüften Link |
+| `src/BeitragStats.php` | `visitorDays()`: Rangliste für «Oft gelesen» |
+| `src/ViewThrottle.php`, `public/collect.php` | Zähl-Limit je IP und Beitrag |
+| `cron/check_placements.php` | schreibt am Ende `var/startseite.json` |
+| `public/startseite.php`, `assets/startseite.css`, `assets/startseite.js` | Darstellung |
+| `setup/migrate_view_throttle.sql` | neue Tabelle für das Zähl-Limit |
 
-Auf Cyon: Migration in phpMyAdmin ausführen, Cron auf stündlich stellen. `var/` liegt ausserhalb von
-`public/` und ist damit nicht direkt abrufbar.
+Inbetriebnahme, in dieser Reihenfolge:
+
+1. Auf `main` mergen, GitHub Actions deployt.
+2. In phpMyAdmin `setup/migrate_view_throttle.sql` importieren. Ohne die Tabelle läuft alles, aber
+   ohne Zähl-Limit.
+3. Cron von `check_placements.php` auf stündlich stellen (Minute 20, alles andere `*`) und einmal von
+   Hand starten: `php -f …/cron/check_placements.php -- -v`
+4. `https://stats.zurich-sailing.ch/startseite.php` direkt aufrufen: die Leiste muss erscheinen.
+5. Den Code oben in Clubdesk einfügen.
+
+`config.php` braucht keine Änderung. Einbetten dürfen die Domains aus `allowed_origins`. Abweichungen
+von den Standardwerten gehören in den optionalen Block `startseite`, siehe `config.sample.php`.
 
 **Etappe 2 – Meine Seiten**
 
