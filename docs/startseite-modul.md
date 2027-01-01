@@ -1,7 +1,7 @@
 # Startseiten-Modul – Konzept
 
-**Status:** Etappe 1 («Neueste» und «Oft gelesen») ist live. Etappe 2 («Meine Seiten») ist
-deployt, aber noch ausgeschaltet (`config['startseite']['merkliste']`).
+**Status:** Etappe 1 («Neueste» und «Oft gelesen») und Etappe 2 («Meine Seiten», Schalter
+`config['startseite']['merkliste']`) sind live.
 Stand 1. Januar 2027.
 
 Eine schmale Leiste am unteren Rand des Kopfbilds von www.zurich-sailing.ch. **Die Startseite wird
@@ -32,7 +32,8 @@ Die Bilder zeigen Etappe 1 auf der echten Startseite. Titel und Daten sind echt,
 
 ## Ausgangslage: die Startseite heute
 
-Gemessen bei 1280 px (Desktop) und 390 px (Mobile) Breite, Position ab Seitenanfang:
+Gemessen vor der Umgestaltung (siehe «Kopfbereich der Startseite») bei 1280 px (Desktop) und 390 px
+(Mobile) Breite, Position ab Seitenanfang:
 
 | Abschnitt | Inhalt | Desktop | Mobile |
 |---|---|---|---|
@@ -332,6 +333,67 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
 - In Clubdesk geprüft am 1. Januar 2027: Der Kopfbild-Abschnitt nimmt den Block «Externer Inhalt» an.
   `style`, `sandbox` und Script bleiben beim Speichern erhalten.
 
+## Kopfbereich der Startseite
+
+Seit 1. Januar 2027: Logo (360 px, mobil 300 px Bildbreite inkl. transparentem Rand), Titel und Tagline
+stehen linksbündig im Kopfbild. Es ist noch 388 px hoch (vorher 540 px bei 1440 px Breite), mobil 364 px
+(vorher 506 px bei 390 px).
+
+Die Texte stehen in normalen Clubdesk-Blöcken: Logo, «Überschrift 2» und Absatz in `block_1002180`,
+die Einleitung in `block_1002307`. Die Gestaltung hängt im selben HTML-Block wie die Leiste, direkt nach
+deren Code. Sie ist an diese Block-IDs gebunden: Wird ein Block gelöscht und neu angelegt, muss die ID
+im Code angepasst werden. Im Editor gilt sie nicht (`:not(.cd-area-editable)`), dort sieht der
+Kopfbereich darum höher und zentriert aus.
+
+```html
+<style>
+  /* Kopfbereich: Logo, Titel und Tagline linksbündig. Gilt nicht im Clubdesk-Editor. */
+  .cd-header:not(.cd-area-editable) #section_1000804 { min-height: 0 !important; padding-top: 0; }
+  .cd-header:not(.cd-area-editable) #section_1000804 .cd-backgroundPane { background-position: 50% 42%; }
+  .cd-header:not(.cd-area-editable) #section_1000804 .cd-backgroundPane::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(13,67,94,.8), rgba(13,67,94,.55) 50%, rgba(13,67,94,.1) 90%);
+  }
+  .cd-header:not(.cd-area-editable) #block_1002437 { display: none; }
+  .cd-header:not(.cd-area-editable) #block_1002180_content { padding: 28px 10px 40px; }
+  .cd-header:not(.cd-area-editable) #block_1002180 h5 { margin: 0; line-height: 0; text-align: left !important; }
+  .cd-header:not(.cd-area-editable) #block_1002180 img { width: 360px; max-width: none; height: auto; margin-left: -84px; }
+  .cd-header:not(.cd-area-editable) #block_1002180 h2 { margin: 44px 0 0; font: 700 44px/1.15 Roboto, sans-serif; text-wrap: balance; }
+  .cd-header:not(.cd-area-editable) #block_1002180 p { margin: 12px 0 0; font-size: 18px; line-height: 1.5; text-wrap: balance; }
+  .cd-content:not(.cd-area-editable) #section_1000805 { padding-top: 20px; }
+  .cd-content:not(.cd-area-editable) #block_1002307 p { max-width: 820px; }
+  .cd-content:not(.cd-area-editable) #block_1002307 p:first-child { font-size: 20px; line-height: 1.55; }
+  .cd-content:not(.cd-area-editable) #block_1002307 p a {
+    display: inline-block; margin: 6px 4px 0 0; padding: 9px 20px;
+    border: 1.5px solid #155B87; border-radius: 50px; color: #155B87; text-decoration: none;
+  }
+  .cd-content:not(.cd-area-editable) #block_1002307 p a:hover { background: #155B87; color: #fff; }
+  @media (max-width: 767px) {
+    .cd-header:not(.cd-area-editable) #section_1000804 .cd-backgroundPane::after {
+      background: linear-gradient(180deg, rgba(13,67,94,.5) 40%, rgba(13,67,94,.8) 85%);
+    }
+    .cd-header:not(.cd-area-editable) #block_1002180_content { padding: 24px 10px 24px; }
+    .cd-header:not(.cd-area-editable) #block_1002180 img { width: 300px; margin-left: -70px; }
+    .cd-header:not(.cd-area-editable) #block_1002180 h2 { margin-top: 26px; font-size: clamp(26px, 8vw, 32px); }
+    .cd-header:not(.cd-area-editable) #block_1002180 p { margin-top: 10px; font-size: 15px; }
+    .cd-content:not(.cd-area-editable) #section_1000805 { padding-top: 0; padding-bottom: 30px; }
+    .cd-content:not(.cd-area-editable) #block_1002307 p:first-child { font-size: 18px; }
+    .cd-content:not(.cd-area-editable) #block_1002307 p a { margin-right: 0; padding: 8px 12px; font-size: 14px; }
+  }
+  /* Kleines Logo im Menü erst zeigen, wenn das grosse aus dem Bild ist */
+  .zs-logo-im-bild .cd-club-logo-and-name { visibility: hidden; }
+</style>
+<script>
+(function () {
+  var logo = document.querySelector('.cd-header:not(.cd-area-editable) #block_1002180 img');
+  if (!logo || !window.IntersectionObserver) return;
+  new IntersectionObserver(function (e) {
+    document.documentElement.classList.toggle('zs-logo-im-bild', e[e.length - 1].isIntersecting);
+  }, { rootMargin: '-80px 0px 0px 0px' }).observe(logo);
+})();
+</script>
+```
+
 ## Umsetzung
 
 **Etappe 1 – Neueste und Oft gelesen** (umgesetzt)
@@ -359,7 +421,7 @@ Inbetriebnahme, in dieser Reihenfolge:
 `config.php` braucht keine Änderung. Einbetten dürfen die Domains aus `allowed_origins`. Abweichungen
 von den Standardwerten gehören in den optionalen Block `startseite`, siehe `config.sample.php`.
 
-**Etappe 2 – Meine Seiten** (umgesetzt, ausgeschaltet)
+**Etappe 2 – Meine Seiten** (umgesetzt, eingeschaltet)
 
 | Datei | Änderung |
 |---|---|

@@ -21,7 +21,8 @@ a { text-decoration: none; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-.innen { max-width: 1100px; margin: 0 auto; padding: 0 10px; }
+/* Ränder wie der Seiteninhalt: ab 1140 px Breite ist er 1080 px breit, darunter 20 px Rand */
+.innen { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 
 /* ── Leiste: genau 50px, so hoch wie der Innenabstand des Kopfbilds ── */
 .leiste { height: 50px; background: rgba(13, 67, 94, .93); color: #fff; }
