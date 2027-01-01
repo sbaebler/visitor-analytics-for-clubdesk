@@ -285,15 +285,18 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
 <style>
   #zs-start { border: 0; width: 100%; height: 50px; display: block; }
   @supports selector(:has(*)) {
-    .cd-section:has(#zs-start) { overflow: visible; z-index: 20; }
-    .cd-section:has(#zs-start) :is(.cd-row, .cd-col, .cd-block, .cd-block-content):has(#zs-start) {
-      position: static; overflow: visible; height: 0; min-height: 0; padding: 0; margin: 0;
+    .cd-header:not(.cd-area-editable) .cd-section:has(#zs-start) { overflow: visible; z-index: 20; }
+    .cd-header:not(.cd-area-editable) :is(.cd-row, .cd-col, .cd-block, .cd-block-content):has(#zs-start) {
+      position: static; overflow: visible;
     }
-    #zs-start { position: absolute; left: 0; top: calc(100% - 50px); }
+    .cd-header:not(.cd-area-editable) :is(.cd-block, .cd-block-content):has(#zs-start) {
+      height: 0; min-height: 0; padding: 0; margin: 0;
+    }
+    .cd-header:not(.cd-area-editable) #zs-start { position: absolute; left: 0; top: calc(100% - 50px); }
   }
 </style>
 <iframe id="zs-start" src="https://stats.zurich-sailing.ch/startseite.php"
-        title="Meine Seiten, neueste und oft gelesene Beiträge"
+        title="Neueste und oft gelesene Beiträge"
         sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox"></iframe>
 <script>
 (function () {
@@ -316,11 +319,17 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
   die Leiste als normale Zeile im Kopfbild. Die Seite wird dann 70 px länger (gemessen), und das
   Öffnen schiebt den Inhalt nach unten.
 - Der CSS-Teil wirkt nur auf den Abschnitt mit dem Modul, weil alles an `#zs-start` hängt.
+- **Höhe 0 nur für den Block, nie für `.cd-row` oder `.cd-col`.** Clubdesk legt den Block in dieselbe
+  Zeile wie Logo und Text «Regionalverband …». Mit Höhe 0 auf der Zeile verschwinden beide.
+- **`:not(.cd-area-editable)` nimmt den Clubdesk-Editor aus.** Dort steht der Block als normale Zeile.
+  Sonst läge seine Werkzeugleiste unter dem Website-Menü und wäre nicht anklickbar.
+- Im Editor bleibt die Leiste leer, weil `app.clubdesk.com` nicht in `frame-ancestors` steht.
+  Das Ergebnis ist nur auf der Website selbst sichtbar.
 - `allow-same-origin` ist für die Merkliste nötig. Unbedenklich, weil das Modul auf einer anderen
   Domain liegt als die Website.
 - Die Links im Modul brauchen `target="_top"`.
-- Noch in Clubdesk zu prüfen: ob der Kopfbild-Abschnitt HTML-Blöcke annimmt (im Inhalt und im Footer
-  sind sie in Gebrauch) und ob `style` und `sandbox` beim Speichern erhalten bleiben.
+- In Clubdesk geprüft am 1. Januar 2027: Der Kopfbild-Abschnitt nimmt den Block «Externer Inhalt» an.
+  `style`, `sandbox` und Script bleiben beim Speichern erhalten.
 
 ## Umsetzung
 
