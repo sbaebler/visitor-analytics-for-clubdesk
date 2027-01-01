@@ -1,7 +1,7 @@
 # Startseiten-Modul – Konzept
 
-**Status:** Etappe 1 («Neueste» und «Oft gelesen») ist live. Etappe 2 («Meine Seiten») ist umgesetzt,
-aber ausgeschaltet, bis die Datenschutzerklärung ergänzt ist (`config['startseite']['merkliste']`).
+**Status:** Etappe 1 («Neueste» und «Oft gelesen») ist live. Etappe 2 («Meine Seiten») ist
+deployt, aber noch ausgeschaltet (`config['startseite']['merkliste']`).
 Stand 1. Januar 2027.
 
 Eine schmale Leiste am unteren Rand des Kopfbilds von www.zurich-sailing.ch. **Die Startseite wird
@@ -269,13 +269,13 @@ Ablehnungsmöglichkeit, wenn auf fremden Geräten Daten gespeichert werden. Das 
 keine Rechtsberatung. Massgebend ist der
 [Leitfaden des EDÖB](https://www.edoeb.admin.ch/dam/en/sd-web/brLL9rM3ny9d/Leitfaden%20des%20ED%C3%96B%20betreffend%20Datenbearbeitungen%20mittels%20Cookies%20und%20%C3%A4hnlichen%20Technologien%20V.%201.1%20vom%2006.10.2025_EN.pdf).
 
-Die Datenschutzerklärung beschreibt seit dem 1. Januar 2027 die Besucherstatistik und «Gefällt mir».
-Für die Merkliste fehlt noch ein Absatz. Textvorschlag:
+Die Datenschutzerklärung beschreibt seit dem 1. Januar 2027 die Besucherstatistik, «Gefällt mir» und die
+Merkliste (Abschnitt 3). Der Text zur Merkliste:
 
 > **Meine Seiten.** Wenn Sie sich Seiten merken, speichern wir diese Auswahl ausschliesslich in Ihrem
 > Browser (Local Storage). Sie wird nicht an uns übermittelt und dient nur dazu, Ihnen die Seiten auf
 > der Startseite anzuzeigen. Sie können die Einträge jederzeit auf der Startseite unter «Anpassen»
-> oder in den Browsereinstellungen löschen. Wenn Sie keine Seiten merken, wird nichts gespeichert.
+> oder in den Browsereinstellungen löschen.
 
 ## Code für Clubdesk
 
@@ -376,7 +376,7 @@ Inbetriebnahme, in dieser Reihenfolge:
    abgesichert: **nur noch die Domains aus `allowed_origins` können es einbetten**, im
    Clubdesk-Editor bleibt es deshalb leer.
 2. Einen Cron-Lauf abwarten (stündlich), er schreibt den Katalog.
-3. Datenschutzerklärung in Clubdesk ergänzen (Text oben).
+3. Datenschutzerklärung in Clubdesk ergänzen (Text oben, erledigt am 1. Januar 2027).
 4. In `config.php` auf Cyon `'startseite' => ['merkliste' => true]` setzen.
 
 Zum Ausschalten genügt `false`. Gemerkte Seiten bleiben dabei im Browser der Besucher gespeichert.
