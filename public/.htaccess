@@ -8,19 +8,13 @@
     # CSP wird pro Seite per PHP gesetzt (verschiedene Anforderungen)
 </IfModule>
 
-# widget.php darf in iframes eingebettet werden (Social Widget für Clubdesk)
-<Files "widget.php">
-    <IfModule mod_headers.c>
-        Header always set X-Frame-Options "ALLOWALL"
-    </IfModule>
-</Files>
-
-# startseite.php: Einbettung regelt dort die CSP (frame-ancestors, nur eigene Website)
-<Files "startseite.php">
+# widget.php und startseite.php: Einbettung regelt dort die CSP (frame-ancestors,
+# nur eigene Website)
+<FilesMatch "^(widget|startseite)\.php$">
     <IfModule mod_headers.c>
         Header always unset X-Frame-Options
     </IfModule>
-</Files>
+</FilesMatch>
 
 # Defense-in-Depth: setup/ liegt normalerweise ausserhalb des Document Roots
 # (public/) und ist damit gar nicht web-erreichbar. Diese Regeln blockieren es

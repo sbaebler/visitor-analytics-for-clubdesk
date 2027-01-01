@@ -148,13 +148,27 @@ try {
     if ($startseite['enabled'] && $tiles !== []) {
         $hosts  = array_map(static fn(string $o): string => (string) parse_url($o, PHP_URL_HOST), StartseiteFeed::siteOrigins($config));
         $module = (string) ($config['social']['base_url'] ?? '');
-        StartseiteFeed::write(StartseiteFeed::select(
-            StartseiteFeed::collect($tiles),
-            BeitragStats::visitorDays($pdo, $hosts, $module, (int) $startseite['fenster_tage']),
+        $fenster   = (int) $startseite['fenster_tage'];
+        $heute     = substr($runAt, 0, 10);
+        $beitraege = StartseiteFeed::collect($tiles);
+
+        $feed = StartseiteFeed::select(
+            $beitraege,
+            BeitragStats::visitorDays($pdo, $hosts, $module, $fenster),
             BeitragStats::visitorDays($pdo, $hosts, $module, null),
             $startseite,
-            substr($runAt, 0, 10)
-        ));
+            $heute
+        );
+        // Katalog für «Meine Seiten» – auch bei ausgeschalteter Merkliste, damit
+        // er beim Einschalten schon da ist.
+        $feed['katalog'] = StartseiteFeed::catalog(
+            PlacementMonitor::menuPages($rootFetch['html'], $startUrl),
+            $beitraege,
+            BeitragStats::visitorDays($pdo, $hosts, $module, $fenster, true),
+            $startseite,
+            $heute
+        );
+        StartseiteFeed::write($feed);
     }
 
     // Bei Erfolg still – wie check_uptime.php und check_changes.php. Jede Ausgabe

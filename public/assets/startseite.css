@@ -39,6 +39,12 @@ a { text-decoration: none; }
 #schalter[aria-expanded="true"]::after { content: " ▴"; }
 .kurz { display: none; }
 
+/* Gemerkte Seiten statt des neuesten Beitrags. Was nicht passt, blendet das JS aus. */
+.gemerkt { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 22px; height: 44px; overflow: hidden; }
+.gemerkt a { max-width: 100%; height: 44px; overflow: hidden; color: #fff; font-weight: 600; line-height: 44px; text-overflow: ellipsis; white-space: nowrap; }
+.gemerkt a:hover { text-decoration: underline; }
+.gemerkt a:focus-visible { outline-offset: -2px; }
+
 /* ── Aufgeklapptes Feld ── */
 #feld { padding: 18px 0 14px; background: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }
 .listen { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
@@ -49,6 +55,16 @@ li a:hover { color: var(--zs-blau-sekundaer); text-decoration: underline; }
 small { color: #4A4A4A; font-size: 12.5px; font-weight: 400; }
 .reiter { display: none; }
 
+/* ── Meine Seiten ── */
+.kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#anpassen { border: 0; background: none; color: var(--zs-blau-sekundaer); font-size: 14px; font-weight: 600; text-decoration: underline; }
+#leer, #auswahl-stand { padding: 8px 0; font-size: 14px; }
+#auswahl ul { max-height: 230px; overflow-y: auto; }
+#auswahl label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 2px; font-size: 14px; cursor: pointer; }
+#auswahl input { flex: none; width: 18px; height: 18px; accent-color: var(--zs-blau-sekundaer); }
+#auswahl input:disabled + span { color: #6B6B6B; }
+.hinweis { padding-top: 8px; border-top: 1px solid var(--linie); color: #4A4A4A; font-size: 12.5px; }
+
 @media (max-width: 640px) {
     .lang { display: none; }
     .kurz { display: inline; }
@@ -58,6 +74,9 @@ small { color: #4A4A4A; font-size: 12.5px; font-weight: 400; }
     .reiter button[aria-pressed="true"] { border-color: var(--zs-blau-sekundaer); color: var(--zs-blau-sekundaer); }
     .listen { grid-template-columns: 1fr; }
     .reiter + .listen h2 { display: none; }
+    .kopf { justify-content: flex-end; }
+    #anpassen { height: 40px; }
+    #feld[data-aktiv="meine"] .reiter + .listen section:not([data-liste="meine"]),
     #feld[data-aktiv="neu"] .reiter + .listen section:not([data-liste="neu"]),
     #feld[data-aktiv="beliebt"] .reiter + .listen section:not([data-liste="beliebt"]) { display: none; }
 }

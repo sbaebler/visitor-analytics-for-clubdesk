@@ -34,6 +34,8 @@ public/                 Document Root der Subdomain
     style.css           Design-System (--navy, --blue, --blue-l etc.)
     dashboard.js        Chart.js-Wrapper (ZSDash.init / ZSDash.initUptime)
     startseite.css/.js  ← NEU: Leiste auf der Startseite
+    widget.css/.js      ← NEU: Styles und Script des Social Widgets
+    merkliste.js        ← NEU: «Meine Seiten» im localStorage (Widget + Leiste)
 setup/
   schema.sql            Kanonisches Voll-Schema – Standard-Setup via phpMyAdmin-Import
   install.php           Optionaler CLI-Helfer (php setup/install.php) – legt DB an + Tabellen
@@ -69,7 +71,9 @@ var/                    Vom Cron erzeugt (startseite.json), nicht committet
   nicht duplizieren
 - **Nichts aus `pageviews` ausser Zahlen öffentlich anzeigen:** Titel und URLs dort kommen ungeprüft
   von aussen. Öffentliche Titel und Links nur aus dem Abruf der Website (`PlacementMonitor`).
-- `social.php` und `widget.php` überschreiben `X-Frame-Options: DENY` via `header()` (erlauben iframe-Einbettung)
+- `widget.php` und `startseite.php`: Einbettung nur auf der eigenen Website (`frame-ancestors` aus
+  `StartseiteFeed::siteOrigins()`), CSP ohne `unsafe-inline`. Also kein Inline-Script, kein `onclick`,
+  kein `style=""`, im JS nur `textContent`, nie `innerHTML`
 
 ## DB-Schema (Überblick)
 
@@ -130,13 +134,12 @@ Push auf `main` → GitHub Actions deployt via FTPS auf Cyon.
 
 ## Häufige Aufgaben
 
-**Neue Share-Plattform:** `public/widget.php` → SVG-Icon in `I`-Objekt, neues `<a>` im `share-menu`-Template.
+**Neue Share-Plattform:** `public/widget.php` → SVG-Icon in `$icon`, neues `<a>` im `share-menu`.
 Aktuell aktiv: WhatsApp, iMessage, Facebook, E-Mail.
 Ausnahme iMessage: kein statischer Web-Link, sondern `sms:`-Schema mit plattformabhängigem Trennzeichen
-(iOS `sms:&body=`, macOS/andere `sms:?body=`). Der `href` wird daher in `render()` als `smsHref` berechnet,
-nicht statisch im Template gesetzt.
+(iOS `sms:&body=`, macOS/andere `sms:?body=`). `assets/widget.js` ersetzt den `href` deshalb auf iOS.
 
-**Neue Sprache:** `$labels`-Array in `widget.php` und `L`-Objekt in JS erweitern.
+**Neue Sprache:** `$labels`-Array in `widget.php` erweitern (das JS bekommt die Texte über `data-`Attribute).
 
 **Neue DB-Spalte in pageviews:** `setup/schema.sql` (kanonisches Voll-Schema, für neue Installationen) **und** `setup/install.php` (CREATE TABLE, CLI-Helfer) synchron halten + neue `setup/migrate_*.sql` Datei für bestehende Installationen + `collect.php` anpassen.
 
@@ -152,6 +155,11 @@ Ortsvergleich, weil `pageviews` pro Beitrag nur einen Zähler kennt. Spec: `docs
 plus `assets/startseite.css`/`.js` (Darstellung), Config optional unter `config['startseite']`. Die Leiste
 ist genau 50px hoch, weil sie den Innenabstand des Kopfbilds füllt. Einbettungscode und Spec:
 `docs/startseite-modul.md`
+
+**«Meine Seiten» (Merkliste):** Schalter `config['startseite']['merkliste']`, standardmässig aus. Der
+Katalog (Titel, Links) kommt aus `StartseiteFeed::catalog()`, im Browser liegen nur normalisierte
+Schlüssel (`assets/merkliste.js`). Der Server erfährt nie, was jemand gemerkt hat. Das muss so bleiben,
+die Datenschutzerklärung sagt es zu.
 
 **Beitrags-Auswertung erweitern:** `src/BeitragStats.php` (alle Queries + Klassifikation),
 `public/beitraege.php` (nur Darstellung), Charts in `assets/dashboard.js` unter

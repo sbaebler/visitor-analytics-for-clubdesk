@@ -220,9 +220,10 @@ final class BeitragStats
      * @param  list<string> $hosts        eigene Hosts
      * @param  string       $ohneReferrer Origin des Moduls, z. B. 'https://stats.example.ch'
      * @param  ?int         $tage         null = gesamte Laufzeit
+     * @param  bool         $seiten       true = normale Seiten statt Beiträge
      * @return array<string,int> url => Besuchertage
      */
-    public static function visitorDays(PDO $pdo, array $hosts, string $ohneReferrer, ?int $tage): array
+    public static function visitorDays(PDO $pdo, array $hosts, string $ohneReferrer, ?int $tage, bool $seiten = false): array
     {
         if ($hosts === []) return [];
 
@@ -240,7 +241,7 @@ final class BeitragStats
         $stmt = $pdo->prepare(
             'SELECT url, COUNT(DISTINCT fingerprint) AS n
                FROM pageviews
-              WHERE ' . self::BASE . "
+              WHERE ' . ($seiten ? "url NOT LIKE '/beitrag/%' AND is_cms = 0" : self::BASE) . "
                 AND (host IS NULL OR host IN ($in))$extra
               GROUP BY url"
         );

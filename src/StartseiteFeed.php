@@ -25,6 +25,9 @@ final class StartseiteFeed
         'min_besuchertage'  => 10,   // darunter gilt ein Beitrag nicht als oft gelesen
         'neu_tage'       => 14,   // so lange trägt ein Beitrag die Marke "Neu"
         'ausblenden'     => [],   // Clubdesk-Schlüssel, z. B. ['ND1000043']
+        // «Meine Seiten» und «Merken» im Widget. Erst einschalten, wenn die
+        // Datenschutzerklärung die Merkliste erwähnt.
+        'merkliste'      => false,
     ];
 
     /** Älter heisst: der Cron läuft nicht mehr. Dann lieber nichts als tote Links. */
@@ -92,12 +95,7 @@ final class StartseiteFeed
      */
     public static function select(array $items, array $recent, array $allTime, array $settings, string $today): array
     {
-        $items = array_diff_key($items, array_flip($settings['ausblenden']));
-        $items = array_filter($items, static fn(array $i): bool => $i['datum'] <= $today);
-
-        // Jüngste zuerst; am selben Tag der höhere Schlüssel (später erfasst)
-        uksort($items, static fn(string $a, string $b): int =>
-            [$items[$b]['datum'], strlen($b), $b] <=> [$items[$a]['datum'], strlen($a), $a]);
+        $items = self::visible($items, $settings, $today);
 
         $max  = (int) $settings['anzahl'];
         $neu  = array_slice($items, 0, $max, true);
@@ -120,6 +118,43 @@ final class StartseiteFeed
         return ['neu' => array_values($neu), 'beliebt' => array_values($beliebt)];
     }
 
+    /**
+     * Alles, was sich merken lässt: Seiten aus dem Menü (meistbesuchte zuoberst),
+     * danach die Beiträge. Der Schlüssel ist die normalisierte URL – derselbe Wert,
+     * den widget.php für seine Seite berechnet.
+     *
+     * @param  array<string,string> $pages Pfad => Titel (PlacementMonitor::menuPages)
+     * @param  array<string,array{titel:string,link:string,datum:string}> $items
+     * @param  array<string,int> $visits url => Besuchertage der Seiten
+     * @return list<array{key:string,titel:string,link:string}>
+     */
+    public static function catalog(array $pages, array $items, array $visits, array $settings, string $today): array
+    {
+        // stabil: bei Gleichstand bleibt die Reihenfolge des Menüs
+        uksort($pages, static fn(string $a, string $b): int => ($visits[$b] ?? 0) <=> ($visits[$a] ?? 0));
+
+        $out = [];
+        foreach ($pages as $path => $titel) {
+            $out[] = ['key' => $path, 'titel' => $titel, 'link' => $path];
+        }
+        foreach (self::visible($items, $settings, $today) as $c => $i) {
+            $out[] = ['key' => '/beitrag/' . $c, 'titel' => $i['titel'], 'link' => $i['link']];
+        }
+        return $out;
+    }
+
+    /** Ohne ausgeblendete und künftige Beiträge, jüngste zuerst. */
+    private static function visible(array $items, array $settings, string $today): array
+    {
+        $items = array_diff_key($items, array_flip($settings['ausblenden']));
+        $items = array_filter($items, static fn(array $i): bool => $i['datum'] <= $today);
+
+        // Am selben Tag der höhere Schlüssel (später erfasst)
+        uksort($items, static fn(string $a, string $b): int =>
+            [$items[$b]['datum'], strlen($b), $b] <=> [$items[$a]['datum'], strlen($a), $a]);
+        return $items;
+    }
+
     // -------------------------------------------------------------------------
     // Datei
     // -------------------------------------------------------------------------
@@ -139,13 +174,13 @@ final class StartseiteFeed
         }
     }
 
-    /** @return array{neu: list<array>, beliebt: list<array>}|null null = nichts anzeigen */
+    /** @return array{neu: list<array>, beliebt: list<array>, katalog: list<array>}|null null = nichts anzeigen */
     public static function read(string $file = self::FILE): ?array
     {
         $feed = json_decode((string) @file_get_contents($file), true);
         if (!is_array($feed) || empty($feed['neu'])) return null;
         if (($feed['stand'] ?? 0) < time() - self::MAX_AGE_DAYS * 86400) return null;
-        return ['neu' => $feed['neu'], 'beliebt' => $feed['beliebt'] ?? []];
+        return ['neu' => $feed['neu'], 'beliebt' => $feed['beliebt'] ?? [], 'katalog' => $feed['katalog'] ?? []];
     }
 
     private static function isListLink(string $link): bool

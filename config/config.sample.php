@@ -99,5 +99,8 @@ return [
         'ausblenden'    => [
             // 'ND1000043',       // Beitrag nie in der Leiste zeigen
         ],
+        // «Meine Seiten» und «Merken» im Widget. Speichert im Browser der Besucher:
+        // zuerst die Datenschutzerklärung ergänzen, dann auf true setzen.
+        'merkliste'     => false,
     ],
 ];

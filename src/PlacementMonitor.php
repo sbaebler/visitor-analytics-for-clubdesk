@@ -77,6 +77,30 @@ final class PlacementMonitor
         return array_keys($out);
     }
 
+    /**
+     * Seiten aus dem Website-Menü mit ihrer Beschriftung – der Katalog für
+     * «Meine Seiten» (docs/startseite-modul.md). Ohne Login abgerufen: was nur
+     * Mitglieder sehen, steht nicht im HTML und damit auch nicht im Katalog.
+     *
+     * @return array<string,string> normalisierter Pfad => Titel
+     */
+    public static function menuPages(string $html, string $baseUrl): array
+    {
+        $out = [];
+        preg_match_all('/<a\s([^>]*\bcd-menu-item\b[^>]*)>([\s\S]{0,300}?)<\/a>/i', $html, $m, PREG_SET_ORDER);
+
+        foreach ($m as [, $attrs, $label]) {
+            // Der Link landet öffentlich auf der Startseite: nur schlichte relative Pfade
+            if (!preg_match('#\bhref="(/[a-z0-9_-]+(?:/[a-z0-9_-]+)*)"#i', $attrs, $h)) continue;
+
+            [$key] = Social::normalizePageUrl(rtrim($baseUrl, '/') . $h[1]);
+            $title = self::plainText($label);
+            if ($key === '' || $key === '/' || $title === '') continue;
+            $out[$key] ??= mb_substr($title, 0, 200);
+        }
+        return $out;
+    }
+
     // -------------------------------------------------------------------------
     // Kacheln auslesen
     // -------------------------------------------------------------------------

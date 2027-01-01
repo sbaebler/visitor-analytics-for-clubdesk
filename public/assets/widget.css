@@ -1,0 +1,142 @@
+/* Social Widget (public/widget.php) */
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/*
+ * Design-System: CSS-Variablen aus dem bestehenden Dashboard (style.css)
+ * --navy, --blue, --blue-l bleiben konsistent mit dem Admin-Dashboard.
+ */
+:root {
+    --navy:   #0A2342;
+    --blue:   #2196F3;
+    --blue-l: #64B5F6;
+    --red:    #E53935;
+    --border: #E2E8F0;
+    --muted:  #718096;
+    --radius: 20px;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13px;
+    background: transparent;
+    color: #2D3748;
+    overflow: hidden;
+}
+
+/* ── Widget-Zeile ── */
+.widget {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    flex-wrap: wrap;
+    min-height: 44px;
+}
+
+/* ── Views-Badge ── */
+.stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    background: #f0f4f8;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    white-space: nowrap;
+    user-select: none;
+}
+.stat-value { font-weight: 600; color: #2D3748; }
+
+/* ── Divider ── */
+.sep { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
+
+/* ── Buttons (Like + Share) ── */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: #4a5568;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+    white-space: nowrap;
+    user-select: none;
+}
+.btn:hover:not(:disabled)  { border-color: var(--blue); color: var(--blue); background: #f0f5ff; }
+.btn:disabled               { opacity: .6; cursor: default; }
+
+/* Aktiver Zustand */
+.btn-like.liked             { border-color: var(--red); color: var(--red); background: #fff5f5; }
+.btn-merken.gemerkt         { border-color: #155B87; color: #155B87; background: #eef5f9; }
+.icon-aus, .liked .icon-an, .gemerkt .icon-an  { display: inline-flex; }
+.icon-an, .liked .icon-aus, .gemerkt .icon-aus { display: none; }
+.btn svg, .stat svg { flex-shrink: 0; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+[hidden] { display: none !important; }
+
+/* ── Share-Dropdown ── */
+.share-wrap { position: relative; }
+
+.share-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.12);
+    overflow: hidden;
+    min-width: 176px;
+    z-index: 50;
+}
+.share-menu.open { display: block; }
+.share-menu.rechts { left: auto; right: 0; }
+
+.share-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    text-decoration: none;
+    color: #2D3748;
+    font-size: 13px;
+    border: none;
+    background: none;
+    width: 100%;
+    cursor: pointer;
+    transition: background .1s;
+    text-align: left;
+}
+.share-item:hover { background: #f0f5ff; }
+.share-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+
+/* ── Toast ── */
+.toast {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%) translateY(30px);
+    background: var(--navy);
+    color: #fff;
+    padding: 6px 16px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Bis die Zahlen da sind ── */
+.laedt .stat-value, .laedt #like-val { opacity: .35; }

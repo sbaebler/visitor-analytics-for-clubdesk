@@ -1,6 +1,7 @@
 # Startseiten-Modul – Konzept
 
-**Status:** Etappe 1 («Neueste» und «Oft gelesen») umgesetzt, Etappe 2 («Meine Seiten») noch nicht.
+**Status:** Etappe 1 («Neueste» und «Oft gelesen») ist live. Etappe 2 («Meine Seiten») ist umgesetzt,
+aber ausgeschaltet, bis die Datenschutzerklärung ergänzt ist (`config['startseite']['merkliste']`).
 Stand 1. Januar 2027.
 
 Eine schmale Leiste am unteren Rand des Kopfbilds von www.zurich-sailing.ch. **Die Startseite wird
@@ -137,8 +138,8 @@ pageviews ──(nur Zählung)──> StartseiteFeed ──> var/startseite.json
 
 1. `cron/check_placements.php` liest Titel, Datum und Link aller Beiträge von der Website.
 2. Am Ende desselben Laufs schreibt `StartseiteFeed` daraus eine Datei mit «Neueste» und «Oft
-   gelesen». In Etappe 2 kommt ein Katalog aller öffentlichen Seiten und Beiträge dazu. Findet der
-   Lauf nichts, bleibt die alte Datei stehen. Nach 7 Tagen ohne neue Datei blendet sich die Leiste aus.
+   gelesen», dazu den Katalog für «Meine Seiten»: alle Seiten aus dem Menü (meistbesuchte zuoberst)
+   und alle gefundenen Beiträge. Findet der Lauf nichts, bleibt die alte Datei stehen. Nach 7 Tagen ohne neue Datei blendet sich die Leiste aus.
 3. `startseite.php` liest nur diese Datei. Es gibt **keine Datenbankabfrage pro Besuch**. Fällt die
    Datenbank aus, zeigt das Modul den letzten Stand.
 
@@ -181,7 +182,11 @@ Umgesetzt in `BeitragStats::visitorDays()`.
 
 **Merken** geht auf zwei Wegen:
 - Knopf «☆ Merken» im bestehenden Social Widget, neben «Gefällt mir» und «Teilen»
-- «Anpassen» im Modul selbst: Auswahl aus allen Seiten, meistbesuchte zuoberst
+- «Anpassen» im Modul selbst: Auswahl aus allen Seiten, meistbesuchte zuoberst. Beiträge stehen dort
+  nur, wenn sie schon gemerkt sind, sonst würde die Liste zu lang.
+
+Der Knopf im Widget erscheint nur auf Seiten, die im Katalog stehen. Auf der Startseite, im Impressum
+und auf geschützten Seiten fehlt er.
 
 Der zweite Weg ist nötig, weil das Widget ganz unten im Footer steht und dort leicht übersehen wird.
 
@@ -243,19 +248,18 @@ Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'
 Cache-Control: public, max-age=300
 ```
 
-Das globale `X-Frame-Options: DENY` in `.htaccess` braucht für diese Datei eine Ausnahme, wie heute
-bei `widget.php`.
+Das globale `X-Frame-Options: DENY` in `.htaccess` ist für `startseite.php` und `widget.php`
+aufgehoben, dort regelt `frame-ancestors` die Einbettung.
 
-### Zuerst im bestehenden Widget zu beheben
+### Im Social Widget behoben
 
-Sobald `widget.php` die Merkliste bedient, gelten dafür dieselben Anforderungen:
+`widget.php` bedient die Merkliste, darum gelten dort seit Etappe 2 dieselben Anforderungen:
 
-- `X-Frame-Options: ALLOWALL` ist kein gültiger Wert, Browser ignorieren ihn. Heute kann jede
-  Website das Widget einbetten. Lösung: `frame-ancestors` wie oben.
-- Die CSP erlaubt `'unsafe-inline'`. Script in eine eigene Datei auslagern, `onclick`-Attribute
-  ersetzen.
-- Die Seiten-URL wird mit `json_encode()` ins Script geschrieben. `JSON_HEX_TAG` ergänzen, damit
-  Zeichenfolgen wie `<!--<script>` das Widget nicht lahmlegen.
+- `frame-ancestors` statt `X-Frame-Options: ALLOWALL`. Das war kein gültiger Wert, jede Website konnte
+  das Widget einbetten.
+- CSP ohne `'unsafe-inline'`: Script und Styles in `assets/widget.js` und `assets/widget.css`, keine
+  `onclick`-Attribute, kein `innerHTML`.
+- Die Seiten-URL steht escaped in einem `data-`Attribut statt im Script.
 
 ## Datenschutz
 
@@ -265,17 +269,13 @@ Ablehnungsmöglichkeit, wenn auf fremden Geräten Daten gespeichert werden. Das 
 keine Rechtsberatung. Massgebend ist der
 [Leitfaden des EDÖB](https://www.edoeb.admin.ch/dam/en/sd-web/brLL9rM3ny9d/Leitfaden%20des%20ED%C3%96B%20betreffend%20Datenbearbeitungen%20mittels%20Cookies%20und%20%C3%A4hnlichen%20Technologien%20V.%201.1%20vom%2006.10.2025_EN.pdf).
 
-**Die Datenschutzerklärung erwähnt heute weder die Besucherstatistik noch die Likes.** Das sollte
-unabhängig vom Modul ergänzt werden. Textvorschlag:
+Die Datenschutzerklärung beschreibt seit dem 1. Januar 2027 die Besucherstatistik und «Gefällt mir».
+Für die Merkliste fehlt noch ein Absatz. Textvorschlag:
 
-> **Besucherstatistik und Merkliste.** Wir messen die Nutzung unserer Website mit einer eigenen,
-> cookielosen Statistik auf einem Server in der Schweiz. IP-Adressen speichern wir dabei nicht im
-> Klartext, sondern nur als Prüfwert (Hash). Wenn Sie «Gefällt mir» anklicken, speichern wir
-> einen solchen Prüfwert dauerhaft, damit Ihre Angabe erhalten bleibt. Seiten, die Sie sich merken,
-> werden ausschliesslich in Ihrem Browser gespeichert und nicht an uns übermittelt. Sie können sie
-> jederzeit im Modul oder in den Browsereinstellungen löschen.
-
-Vor der Veröffentlichung den Serverstandort bestätigen.
+> **Meine Seiten.** Wenn Sie sich Seiten merken, speichern wir diese Auswahl ausschliesslich in Ihrem
+> Browser (Local Storage). Sie wird nicht an uns übermittelt und dient nur dazu, Ihnen die Seiten auf
+> der Startseite anzuzeigen. Sie können die Einträge jederzeit auf der Startseite unter «Anpassen»
+> oder in den Browsereinstellungen löschen. Wenn Sie keine Seiten merken, wird nichts gespeichert.
 
 ## Code für Clubdesk
 
@@ -328,6 +328,7 @@ HTML-Block als **letzter Block im Kopfbild-Abschnitt der Startseite**:
 - `allow-same-origin` ist für die Merkliste nötig. Unbedenklich, weil das Modul auf einer anderen
   Domain liegt als die Website.
 - Die Links im Modul brauchen `target="_top"`.
+- Für «Meine Seiten» muss dieser Code nicht geändert werden.
 - In Clubdesk geprüft am 1. Januar 2027: Der Kopfbild-Abschnitt nimmt den Block «Externer Inhalt» an.
   `style`, `sandbox` und Script bleiben beim Speichern erhalten.
 
@@ -358,14 +359,31 @@ Inbetriebnahme, in dieser Reihenfolge:
 `config.php` braucht keine Änderung. Einbetten dürfen die Domains aus `allowed_origins`. Abweichungen
 von den Standardwerten gehören in den optionalen Block `startseite`, siehe `config.sample.php`.
 
-**Etappe 2 – Meine Seiten**
+**Etappe 2 – Meine Seiten** (umgesetzt, ausgeschaltet)
 
 | Datei | Änderung |
 |---|---|
-| `public/widget.php` | Sicherheitspunkte oben, danach Knopf «Merken» |
-| `assets/merkliste.js` (neu) | Lesen und Schreiben, gemeinsam für Widget und Modul |
-| `public/startseite.php` | Bereich «Meine Seiten», Auswahl «Anpassen» |
-| Clubdesk | Datenschutzerklärung ergänzen, **vor** dem Einschalten |
+| `public/widget.php`, `assets/widget.css`, `assets/widget.js` | Sicherheitspunkte oben, Knopf «Merken» |
+| `assets/merkliste.js` | Lesen und Schreiben, gemeinsam für Widget und Modul |
+| `public/startseite.php`, `assets/startseite.css`, `assets/startseite.js` | Bereich «Meine Seiten», Auswahl «Anpassen» |
+| `src/PlacementMonitor.php` | `menuPages()`: Seitentitel aus dem Menü der Website |
+| `src/BeitragStats.php` | `visitorDays(…, seiten: true)`: Reihenfolge der Seiten |
+| `src/StartseiteFeed.php`, `cron/check_placements.php` | `catalog()`: Katalog in `var/startseite.json` |
+
+Inbetriebnahme, in dieser Reihenfolge:
+
+1. Auf `main` mergen, GitHub Actions deployt. Sichtbar ändert sich nichts, das Widget ist ab dann aber
+   abgesichert: **nur noch die Domains aus `allowed_origins` können es einbetten**, im
+   Clubdesk-Editor bleibt es deshalb leer.
+2. Einen Cron-Lauf abwarten (stündlich), er schreibt den Katalog.
+3. Datenschutzerklärung in Clubdesk ergänzen (Text oben).
+4. In `config.php` auf Cyon `'startseite' => ['merkliste' => true]` setzen.
+
+Zum Ausschalten genügt `false`. Gemerkte Seiten bleiben dabei im Browser der Besucher gespeichert.
+
+Lokal geprüft am 1. Januar 2027 (Chromium, 390 bis 1200 px, Cron gegen die echte Website): merken,
+anpassen, Limit von 5, beschädigter und manipulierter Speicher, Tastatur, fremde Einbettung blockiert.
+Offen: Safari, Firefox, Edge und echte Handys.
 
 **Abnahme**
 - Titel mit HTML über `collect.php` einschleusen: erscheint nicht im Modul
